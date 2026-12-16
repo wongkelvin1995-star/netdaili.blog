@@ -1,0 +1,117 @@
+---
+import Article from '../../layouts/Article.astro';
+const points = [
+  '手动设置代理需要三样信息：服务器地址、端口、协议类型（HTTP 或 SOCKS5），有的还需要用户名和密码。',
+  'Windows：设置 → 网络和 Internet → 代理；macOS：系统设置 → 网络 → 详细信息 → 代理。',
+  'iPhone 和安卓的手动代理只对当前这个 Wi-Fi 生效，蜂窝网络没有手动入口。',
+  '使用代理客户端时不需要手动填写，客户端会自动改好系统代理；命令行和 Git 需要单独设置。',
+];
+const faq = [
+  { q: '代理服务器的地址和端口从哪里来？', a: '由提供代理的一方给你：公司 IT、学校网络中心或代理服务商。如果你用的是代理客户端，地址一般是 127.0.0.1（本机），端口在客户端的设置页里能看到，常见的有 7890、7897、10808、1080 等，以客户端实际显示为准。' },
+  { q: '设置了代理为什么有的软件不生效？', a: '系统代理只对读取系统代理设置的程序生效。许多游戏、命令行工具和部分桌面软件不读取它。解决办法是在该软件内部单独设置代理，或在代理客户端里开启 TUN 模式接管全部流量。' },
+  { q: '手机用流量时能手动设置代理吗？', a: 'iPhone 和大多数安卓手机没有为蜂窝网络提供手动代理入口。需要在蜂窝网络下使用代理时，要安装代理客户端，由它通过系统的 VPN 接口接管流量。' },
+  { q: '“自动检测设置”要不要关？', a: '一般保持默认开启即可。它让系统尝试通过网络自动发现代理配置（WPAD），在普通家庭网络中不会找到任何配置，等同于直连。只有在公司网络出现异常，或 IT 明确要求时才需要调整。' },
+];
+---
+<Article slug="wangluo-daili-shezhi" points={points} faq={faq} related={['guanbi-wangluo-daili', 'daili-fuwuqi-chuxian-wenti', 'xitong-daili-tun-moshi', 'wangluo-daili-shi-shenme']}>
+  <h2 id="zhunbei">设置前要准备的信息</h2>
+  <p>无论在哪个系统上手动设置网络代理，都需要以下几项，由代理的提供方给出：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">项目</th><th scope="col">示例</th><th scope="col">说明</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">服务器地址</th><td><code>proxy.example.com</code> 或 <code>192.168.1.10</code></td><td>域名或 IP。使用本机代理客户端时是 <code>127.0.0.1</code></td></tr>
+        <tr><th scope="row">端口</th><td><code>8080</code></td><td>1–65535 之间的数字，必须与服务端一致</td></tr>
+        <tr><th scope="row">协议类型</th><td>HTTP、HTTPS 或 SOCKS5</td><td>填错类型会连不上</td></tr>
+        <tr><th scope="row">用户名 / 密码</th><td>可选</td><td>需要认证的代理才有</td></tr>
+        <tr><th scope="row">自动配置地址（PAC）</th><td><code>http://.../proxy.pac</code></td><td>有些公司用一个脚本地址代替手动填写</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="note">
+    <strong>用代理客户端的人可以跳过手动步骤</strong>
+    <p>如果你用的是某个代理客户端（包括各家服务的官方客户端），打开里面的“系统代理”开关，它会自动把系统设置改成指向本机端口。下面的手动步骤主要用于：公司 / 学校给了固定代理地址，或者你想确认、修改客户端替你设置的内容。</p>
+  </div>
+
+  <h2 id="windows">Windows 11 / Windows 10</h2>
+  <ol class="steps">
+    <li>打开 <span class="path"><span>设置</span><span>网络和 Internet</span><span>代理</span></span>。也可以按 <kbd>Win</kbd> 键后直接搜索“代理”。</li>
+    <li>在“手动设置代理”一栏，Windows 11 点击“使用代理服务器”右侧的<strong>设置</strong>按钮；Windows 10 直接打开<strong>使用代理服务器</strong>开关。</li>
+    <li>填写<strong>代理 IP 地址</strong>和<strong>端口</strong>。</li>
+    <li>在下方的例外框里填写不需要走代理的地址，用分号分隔，例如 <code>localhost;127.*;192.168.*</code>；勾选“请勿将代理服务器用于本地（Intranet）地址”。</li>
+    <li>点击<strong>保存</strong>。</li>
+  </ol>
+  <p>如果拿到的是 PAC 地址，则在同一页的“自动设置代理”里打开<strong>使用设置脚本</strong>，填入脚本地址并保存。</p>
+  <p>旧式入口仍然可用：<span class="path"><span>控制面板</span><span>Internet 选项</span><span>连接</span><span>局域网设置</span></span>，两处修改的是同一份设置。这里的“高级”按钮可以为 HTTP、HTTPS、SOCKS 分别填写不同的地址。</p>
+  <div class="note">
+    <strong>Windows 的两套代理设置</strong>
+    <p>上面设置的是当前用户的“系统代理”（WinINet），浏览器和大多数桌面软件读取它。系统服务和部分程序使用另一套 WinHTTP 代理，用管理员命令提示符查看：</p>
+    <pre><code>netsh winhttp show proxy</code></pre>
+    <p>普通用户一般不需要改它，显示“直接访问（没有代理服务器）”即为默认状态。</p>
+  </div>
+
+  <h2 id="macos">macOS</h2>
+  <ol class="steps">
+    <li>打开 <span class="path"><span>系统设置</span><span>网络</span></span>，在列表里点击正在使用的网络（Wi-Fi 或以太网）。</li>
+    <li>点击已连接网络右侧的<strong>详细信息</strong>，在左侧选择<strong>代理</strong>。</li>
+    <li>按协议打开对应开关并填写服务器和端口：<strong>网页代理（HTTP）</strong>、<strong>安全网页代理（HTTPS）</strong>、<strong>SOCKS 代理</strong>。HTTP 和 HTTPS 通常填同一个地址，两个都要开。</li>
+    <li>需要认证时打开“代理服务器要求密码”，填入用户名和密码。</li>
+    <li>在“忽略这些主机与域的代理设置”里保留 <code>*.local, 169.254/16</code>，并按需补充内网地址。</li>
+    <li>点击<strong>好</strong>保存。</li>
+  </ol>
+  <p>macOS 12 及更早版本的路径是 <span class="path"><span>系统偏好设置</span><span>网络</span><span>高级</span><span>代理</span></span>，选项相同。注意代理设置是<strong>按网络接口</strong>保存的，Wi-Fi 和有线网各有一份。</p>
+
+  <h2 id="iphone">iPhone / iPad</h2>
+  <ol class="steps">
+    <li>打开 <span class="path"><span>设置</span><span>无线局域网</span></span>。</li>
+    <li>点击当前已连接网络右侧的蓝色 <strong>ⓘ</strong> 图标。</li>
+    <li>滑到最下方，点击<strong>配置代理</strong>。</li>
+    <li>选择<strong>手动</strong>，填写服务器和端口；需要认证时打开“认证”开关。拿到 PAC 地址的选择<strong>自动</strong>并填入 URL。</li>
+    <li>点击右上角<strong>存储</strong>。</li>
+  </ol>
+  <p>这个设置只支持 HTTP 代理，并且<strong>只对这一个 Wi-Fi 生效</strong>——换一个 Wi-Fi 或切到蜂窝网络就不再使用。</p>
+
+  <h2 id="android">安卓</h2>
+  <ol class="steps">
+    <li>打开 <span class="path"><span>设置</span><span>WLAN</span></span>（有的品牌叫“网络和互联网 → 互联网”）。</li>
+    <li>点击已连接网络旁的齿轮或箭头进入详情，找到<strong>修改</strong>（铅笔图标）或<strong>高级选项</strong>。</li>
+    <li>把<strong>代理</strong>从“无”改为“手动”，填写主机名和端口；“对以下对象绕过代理”里可填不走代理的域名。</li>
+    <li>保存。</li>
+  </ol>
+  <p>不同品牌的菜单名称略有差别，但入口都在已连接 Wi-Fi 的详情页里。和 iPhone 一样，这里只对当前 Wi-Fi 生效；系统会提示“浏览器会使用 HTTP 代理，但其他应用可能不会使用”。</p>
+
+  <h2 id="liulanqi">浏览器</h2>
+  <ul>
+    <li><strong>Chrome、Edge：</strong>没有独立的代理设置，直接使用系统代理。设置页里的“打开计算机的代理设置”会跳到上面的系统页面。</li>
+    <li><strong>Firefox：</strong>有自己的设置：<span class="path"><span>设置</span><span>常规</span><span>网络设置</span><span>设置</span></span>，可以选择“使用系统代理设置”或单独手动配置。</li>
+    <li><strong>代理切换扩展：</strong>想让浏览器在多个代理之间切换、而不影响系统其他程序，可以用 SwitchyOmega 一类的扩展。它只影响装了扩展的浏览器。</li>
+  </ul>
+
+  <h2 id="minglinghang">命令行、Git 与开发工具</h2>
+  <p>终端里的大多数工具<strong>不读取系统代理</strong>，而是读取环境变量。以本机代理端口 7890 为例（请换成你自己的端口）：</p>
+  <p><strong>macOS / Linux（当前终端窗口有效）：</strong></p>
+  <pre><code>export http_proxy=http://127.0.0.1:7890
+export https_proxy=http://127.0.0.1:7890
+export all_proxy=socks5://127.0.0.1:7890</code></pre>
+  <p><strong>Windows PowerShell（当前窗口有效）：</strong></p>
+  <pre><code>$env:HTTP_PROXY="http://127.0.0.1:7890"
+$env:HTTPS_PROXY="http://127.0.0.1:7890"</code></pre>
+  <p><strong>Git（只对 Git 生效，长期保存）：</strong></p>
+  <pre><code>git config --global http.proxy http://127.0.0.1:7890
+git config --global https.proxy http://127.0.0.1:7890</code></pre>
+  <p>这些设置不会随代理软件退出而自动消失。不用时记得清理，方法见<a href="/zhishi/guanbi-wangluo-daili/">怎么关闭网络代理</a>。</p>
+
+  <h2 id="yanzheng">怎么确认代理已经生效</h2>
+  <ol>
+    <li>在浏览器里搜索“IP”或打开任意一个显示本机公网 IP 的网站，记下开启代理前后的 IP 和归属地，两者不同即说明浏览器流量已走代理。</li>
+    <li>终端里可以用 <code>curl -I https://www.example.com</code> 观察是否能正常返回；加上 <code>-v</code> 参数能看到是否经由代理连接。</li>
+    <li>如果浏览器提示“代理服务器出现问题，或者地址有误”，说明地址、端口有误或代理没有运行，按<a href="/zhishi/daili-fuwuqi-chuxian-wenti/">这份清单</a>排查。</li>
+  </ol>
+
+  <h2 id="changjiancuowu">三个常见的填写错误</h2>
+  <ul>
+    <li><strong>协议填错。</strong>把 SOCKS5 端口填进了 HTTP 代理栏（或反过来）。很多客户端提供“混合端口”，同时支持两种协议，优先用它。</li>
+    <li><strong>地址里带了协议头。</strong>系统设置的地址栏只填主机名或 IP，不要写 <code>http://</code>。</li>
+    <li><strong>客户端没开“允许局域网连接”。</strong>想让手机使用电脑上的代理时，除了在手机上填电脑的局域网 IP 和端口，还需要在电脑的代理客户端里允许局域网设备连接，并放行防火墙。</li>
+  </ul>
+</Article>

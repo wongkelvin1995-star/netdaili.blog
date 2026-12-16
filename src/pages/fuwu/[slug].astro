@@ -1,0 +1,275 @@
+---
+import Base from '../../layouts/Base.astro';
+import Blocks from '../../components/Blocks.astro';
+import AffLink from '../../components/AffLink.astro';
+import LatencyBars from '../../components/LatencyBars.astro';
+import Faq from '../../components/Faq.astro';
+import { SITE, LINGDONG_SPEEDTEST, SHOW_TEST_IMAGES } from '../../data/site';
+import { brands, lineLabel, evidenceOf, caveatsOf, imageOf, couponOf, quickRead, brandFaq, factLine, yuan, gbText, perGb, pct, sortByEntry } from '../../lib/brands';
+import type { Brand } from '../../lib/brands';
+
+export function getStaticPaths() {
+  return brands.map((b) => ({ params: { slug: b.slug }, props: { b } }));
+}
+const { b } = Astro.props as { b: Brand };
+const ev = evidenceOf(b);
+const m = b.metrics;
+const caveats = caveatsOf(b);
+const img = imageOf(b);
+const coupon = couponOf(b);
+const quick = quickRead(b);
+const faq = brandFaq(b);
+const path = `/fuwu/${b.slug}/`;
+const hasTests = b.tests.length > 0;
+const display = b.enName && !b.name.includes(b.enName) ? `${b.name}（${b.enName.split(' / ')[0]}）` : b.name;
+const title = `${b.name}机场资料：套餐价格、线路节点与${hasTests ? '测试记录' : '客户端说明'}`;
+const description = `${b.name}${b.enName ? `（${b.enName.split(' / ')[0]}）` : ''}资料档案：${factLine(b)}。整理套餐价格表、每 GB 单价、线路协议、客户端与退款说明${hasTests ? `，附${ev.label}的历史测试数据` : '；目前无测试记录，不作速度评价'}。资料日期 ${b.sourceDate}。`;
+const CY = ['月付', '季付', '半年付', '年付', '两年付', '三年付'];
+const cycleGroups = b.planGroups.filter((g) => g.kind === 'cycle');
+const otherGroups = b.planGroups.filter((g) => g.kind !== 'cycle' && g.kind !== 'longterm' && g.kind !== 'note');
+const longNotes = b.planGroups.filter((g) => g.kind === 'longterm' || g.kind === 'note').flatMap((g) => g.notes);
+const cyCols = CY.filter((c) => cycleGroups.some((g) => g.plans.some((p) => p.prices[c] != null)));
+// 入门价相近的其他档案（按价格字段取邻近，不代表推荐）
+const sorted = sortByEntry(brands);
+const idx = sorted.findIndex((x) => x.slug === b.slug);
+const near = [...sorted.slice(Math.max(0, idx - 2), idx), ...sorted.slice(idx + 1, idx + 3)].slice(0, 4);
+const sourceLabel = { owner: '站长记录', brand: '品牌方记录' } as const;
+
+const jsonld = [
+  {
+    '@type': 'WebPage',
+    name: title,
+    description,
+    url: SITE.url + path,
+    inLanguage: 'zh-CN',
+    dateModified: SITE.updated,
+    isPartOf: { '@type': 'WebSite', name: SITE.name, url: SITE.url },
+    about: { '@type': 'Service', name: b.name, alternateName: b.enName ?? undefined, serviceType: '网络代理服务', ...(m.entry ? { offers: { '@type': 'Offer', price: m.entry.price, priceCurrency: 'CNY', description: `${m.entry.name}：${gbText(m.entry.gb)}/月（资料日期 ${b.sourceDate}，以官网结算页为准）` } } : {}) },
+  },
+  { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title={title} description={description} path={path} crumbs={[{ name: '服务档案', href: '/fuwu/' }, { name: b.name }]} jsonld={jsonld} image={img?.src}>
+  <article class="wrap">
+    <header class="page-hd">
+      <span class="eyebrow">服务档案 · 资料日期 {b.sourceDate}</span>
+      <h1>{display}机场资料：套餐、线路与{hasTests ? '测试记录' : '客户端说明'}</h1>
+      <p class="lede">{factLine(b)}。本页是资料档案，不是测评：价格、线路、客户端等字段来自{b.sourceBasis === '品牌资料表' ? '品牌方资料表' : '站长核对的资料'}，{hasTests ? '测试记录逐条标注了来源' : '目前没有任何测试记录'}。</p>
+      <div class="meta">
+        <span class:list={['tag', ev.cls]}>{ev.label}</span>
+        <span class="tag warn">历史资料 · 待复核</span>
+        {b.founded && <span>成立：{b.founded}（品牌资料）</span>}
+        {b.alias && <span>别名：{b.alias}</span>}
+        <span>本页更新：<time datetime={SITE.updated}>{SITE.updated}</time></span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <div class="prose">
+        <p class="disclose">披露：本页的官网链接是推广链接，你通过它购买时本站可能获得佣金，这不影响你支付的价格。资料并非实时，下单前请以官网结算页为准。</p>
+
+        <dl class="facts">
+          <div><dt>入门月付</dt><dd class="num">{yuan(m.entry?.price)}<small>{m.entry ? `${m.entry.name} · ${gbText(m.entry.gb)}/月` : '未收录'}</small></dd></div>
+          <div><dt>入门档每 GB</dt><dd class="num">{perGb(m.entry?.perGb)}<small>月付价 ÷ 月流量</small></dd></div>
+          <div><dt>各档最低每 GB</dt><dd class="num">{perGb(m.bestPerGb?.perGb)}<small>{m.bestPerGb?.name ?? '—'}</small></dd></div>
+          <div><dt>节点数</dt><dd class="num">{b.line.nodeCount ?? '未收录'}<small>{b.line.regionCount} 个地区{b.line.regionsOpenEnded ? '以上（标称）' : ''}</small></dd></div>
+          <div><dt>线路（标称）</dt><dd>{lineLabel(b) ?? (b.line.tags.length ? '按档位 / 地区不同' : '未收录')}<small>{lineLabel(b) ? '未经本站独立核验' : '详见下方线路与节点'}</small></dd></div>
+          <div><dt>协议</dt><dd>{b.line.protocol ?? '未收录'}</dd></div>
+        </dl>
+
+        <h2 id="sudu">资料速读</h2>
+        <ul>{quick.map((q) => <li>{q}</li>)}</ul>
+        {b.positioning && <p class="small muted">品牌自述定位：{b.positioning}。（来自品牌资料，属于营销表述，不是本站结论。）</p>}
+
+        {caveats.length > 0 && (
+          <div class="note warn">
+            <strong>待确认事项</strong>
+            <ul>{caveats.map((c) => <li>{c}</li>)}</ul>
+          </div>
+        )}
+
+        <h2 id="taocan">{b.name}套餐与价格</h2>
+        {cycleGroups.some((g) => g.plans.length) && (
+          <div class="table-wrap">
+            <table>
+              <caption>周期套餐价格（人民币）。“每 GB”= 月付价 ÷ 每月流量；“年付折算”= 年付总价 ÷（月付 × 12）。资料日期 {b.sourceDate}。</caption>
+              <thead>
+                <tr>
+                  <th scope="col">套餐</th><th scope="col" class="n">每月流量</th>
+                  {cyCols.map((c) => <th scope="col" class="n">{c}</th>)}
+                  <th scope="col" class="n">每 GB</th>
+                  {cyCols.includes('年付') && cyCols.includes('月付') && <th scope="col" class="n">年付折算</th>}
+                </tr>
+              </thead>
+              <tbody>
+                {cycleGroups.flatMap((g) => g.plans).map((p) => (
+                  <tr>
+                    <th scope="row">{p.name}{p.limited && <span class="tag warn" style="margin-left:6px">限时</span>}</th>
+                    <td class="n">{gbText(p.gb)}</td>
+                    {cyCols.map((c) => <td class="n">{p.prices[c] != null ? yuan(p.prices[c]) : '—'}</td>)}
+                    <td class="n">{p.prices['月付'] && p.gb ? perGb(p.prices['月付'] / p.gb) : '—'}</td>
+                    {cyCols.includes('年付') && cyCols.includes('月付') && <td class="n">{p.prices['月付'] && p.prices['年付'] ? pct(p.prices['年付'] / (p.prices['月付'] * 12)) : '—'}</td>}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {longNotes.length > 0 && <p><strong>长周期说明：</strong>{longNotes.join('；')}。</p>}
+        {otherGroups.map((g) => (
+          <>
+            <h3>{g.title}</h3>
+            {g.plans.length > 0 && (
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th scope="col">名称</th><th scope="col" class="n">流量</th><th scope="col" class="n">价格</th><th scope="col">说明</th></tr></thead>
+                  <tbody>
+                    {g.plans.map((p) => {
+                      const [cy, price] = Object.entries(p.prices)[0] ?? ['', null];
+                      const note = (p.raw.match(/（([^）]+)）\s*$/) ?? [])[1] ?? '';
+                      return (
+                        <tr>
+                          <th scope="row">{p.name}</th>
+                          <td class="n">{p.gb ? `${gbText(p.gb)}${p.perMonth ? '/月' : ''}` : '—'}</td>
+                          <td class="n">{price != null ? `${yuan(price)}${cy === '年付' ? '/年' : cy === '月付' ? '/月' : ''}` : p.raw}</td>
+                          <td>{note || '—'}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {g.notes.length > 0 && <ul>{g.notes.map((n) => <li>{n}</li>)}</ul>}
+          </>
+        ))}
+        <p class="small muted">想横向看 34 家的入门价和每 GB 单价，见<a href="/jiage/">套餐价格对照表</a>；算法说明见<a href="/zhishi/liuliang-chengben/">每 GB 多少钱</a>。</p>
+
+        <h2 id="xianlu">线路与节点</h2>
+        <Blocks blocks={b.line.blocks} />
+        <p class="small muted">线路类型（IEPL / IPLC / BGP）为品牌标称，节点名称里带“IEPL”字样不等于经过独立核验，区别见<a href="/zhishi/iepl-iplc-zhuanxian/">IEPL 与 IPLC 专线是什么</a>。</p>
+
+        <h2 id="liuliang">流量规则</h2>
+        <Blocks blocks={b.trafficBlocks} />
+        <p class="small muted">术语解释见<a href="/zhishi/beilv-liuliang-guize/">倍率、流量重置与不限时流量包</a>。</p>
+
+        <h2 id="kehuduan">设备与客户端</h2>
+        <Blocks blocks={b.deviceBlocks} skipKeys={['说明']} />
+        <p class="small muted">订阅链接等同于账号凭据，使用前建议读一遍<a href="/zhishi/dingyue-lianjie-anquan/">订阅链接与客户端安全须知</a>。</p>
+
+        <h2 id="jiesuo">流媒体与 AI 工具（品牌标称）</h2>
+        <Blocks blocks={b.mediaBlocks} />
+        <p class="small muted">以上为品牌方标称或历史检测记录的支持范围，能否使用取决于具体节点和对方平台的策略，本站不作持续保证。</p>
+
+        <h2 id="youhui">{b.name}优惠码</h2>
+        {coupon.state === 'recorded' && (
+          <>
+            <ul class="kv">
+              <li><b>优惠码</b><span><code>{coupon.code}</code></span></li>
+              <li><b>折扣</b><span>{coupon.discount ?? '资料未收录折扣幅度，以结算页显示为准'}</span></li>
+              <li><b>适用套餐</b><span>{coupon.applies ?? '未收录'}</span></li>
+              {coupon.excludes && <li><b>不适用</b><span>{coupon.excludes}</span></li>}
+              {coupon.limit && <li><b>使用限制</b><span>{coupon.limit}</span></li>}
+            </ul>
+            <p class="small muted">优惠码来自 {b.sourceDate} 的资料记录，本站未在结算页逐一复核。请在结算页填写后确认金额确实变化再付款；失效或折扣不符时以结算页为准。</p>
+          </>
+        )}
+        {coupon.state === 'conflict' && <p>该品牌的优惠码在不同时间的资料中写法不一致，本站暂不展示，避免误导。如需使用优惠码，请在官网结算页或向客服确认。</p>}
+        {coupon.state === 'none' && <p>现有资料未收录{b.name}的优惠码。</p>}
+
+        <h2 id="kefu">客服、退款与付款</h2>
+        <Blocks blocks={b.supportBlocks} />
+        {!b.support['退款'] && <p class="small muted">退款政策未收录——购买前请先向客服确认，并优先选择月付。</p>}
+
+        <h2 id="ceshi">{b.name}测试记录</h2>
+        {!hasTests && (
+          <div class="note">
+            <strong>暂无测试记录</strong>
+            <p>本站目前没有{b.name}的任何测速或延迟样本，因此不提供速度、稳定性方面的描述，也不给评分。如果你打算尝试，建议先买最小的月付套餐，在自己常用的时段（尤其是晚上 8 点到 11 点）连续用几天再决定。</p>
+          </div>
+        )}
+        {b.tests.map((t) => (
+          <section>
+            <h3>{t.label}{t.when && `：${t.when}`}</h3>
+            <p><span class:list={['tag', t.sourceType === 'owner' ? 'ev-owner' : 'ev-brand']}>{sourceLabel[t.sourceType]}</span> <span class="small muted">{t.sourceType === 'owner' ? '站长提供，测试方法与环境未经第三方独立核实。' : '品牌方提供，属于品牌方自测，不是独立测试。'}</span></p>
+            {t.kind === 'latency-chart' && t.regions && t.regions.length > 0 && <LatencyBars regions={t.regions} />}
+            {t.kind === 'latency-chart' && img && (
+              <figure class="shot">
+                <a href={img.src}><img src={img.src} width={img.w} height={img.h} alt={img.alt} loading="lazy" decoding="async" /></a>
+                <figcaption>{b.name}节点延迟实测图（站长提供的截图整理）。图中的“适合人群 / 推荐时段”文字是原图自带的描述，本站未验证，请以下方数据说明的边界为准。</figcaption>
+              </figure>
+            )}
+            <Blocks blocks={t.blocks} skipKeys={[]} />
+          </section>
+        ))}
+        {b.slug === 'lingdongyun' && (
+          <section>
+            <h3>【站长提供】四节点 {LINGDONG_SPEEDTEST.tool} 截图整理</h3>
+            <p><span class="tag ev-owner">站长记录</span> <span class="small muted">测试时间 {LINGDONG_SPEEDTEST.window}；数值逐项抄录自站长提供的截图。</span></p>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th scope="col">节点</th><th scope="col">测速服务器</th><th scope="col" class="n">下载 Mbps</th><th scope="col" class="n">上传 Mbps</th><th scope="col" class="n">延迟 ms</th><th scope="col" class="n">抖动 ms</th><th scope="col" class="n">丢包</th></tr></thead>
+                <tbody>{LINGDONG_SPEEDTEST.rows.map((r) => <tr><th scope="row">{r.node}</th><td>{r.loc}</td><td class="n">{r.down}</td><td class="n">{r.up}</td><td class="n">{r.latency}</td><td class="n">{r.jitter}</td><td class="n">{r.loss}</td></tr>)}</tbody>
+              </table>
+            </div>
+            <p class="small muted">下载 / 上传为第 90 百分位读数；这是凌晨时段的单次测试，与上面 2026-10-28 晚高峰的读数差别很大，两者不能互相替代。</p>
+            {SHOW_TEST_IMAGES && (
+              <figure class="shot">
+                <a href={LINGDONG_SPEEDTEST.image.src}><img src={LINGDONG_SPEEDTEST.image.src} width={LINGDONG_SPEEDTEST.image.w} height={LINGDONG_SPEEDTEST.image.h} alt={LINGDONG_SPEEDTEST.image.alt} loading="lazy" decoding="async" /></a>
+                <figcaption>灵动云四节点 Speed Test 汇总图（站长提供）。</figcaption>
+              </figure>
+            )}
+          </section>
+        )}
+        {hasTests && <p class="small muted">怎么读这些数字，见<a href="/zhishi/yanchi-daikuan-doudong/">延迟、带宽、抖动与丢包</a>；其他时段的样本见<a href="/shice/">时段延迟样本</a>。</p>}
+
+        <div class="cta-box">
+          <p><strong>想自己验证{b.name}？</strong>建议顺序：先买最小的月付档 → 在你常用的时段连续用几天 → 满意再考虑更长周期。</p>
+          <div><AffLink href={b.affUrl!} name={b.name} /></div>
+          <p class="small muted">只通过官网注册购买；网上出售的订阅链接或网盘分发的客户端都不是官方渠道。</p>
+        </div>
+
+        <Faq items={faq} title={`${b.name}常见问题`} />
+
+        <h2 id="xiangjin">入门价相近的其他档案</h2>
+        <p class="small muted">按“入门月付”字段取相邻的几家，方便对照，不代表推荐顺序。</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">服务</th><th scope="col" class="n">入门月付</th><th scope="col" class="n">入门流量</th><th scope="col" class="n">每 GB</th><th scope="col">证据</th></tr></thead>
+            <tbody>
+              {near.map((n) => (
+                <tr><th scope="row"><a href={`/fuwu/${n.slug}/`}>{n.name}</a></th><td class="n">{yuan(n.metrics.entry?.price)}</td><td class="n">{gbText(n.metrics.entry?.gb)}</td><td class="n">{perGb(n.metrics.entry?.perGb)}</td><td><span class:list={['tag', evidenceOf(n).cls]}>{evidenceOf(n).label}</span></td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <aside class="aside">
+        <div class="sticky">
+          <nav class="toc" aria-label="本页目录">
+            <strong>本页目录</strong>
+            <ol>
+              <li><a href="#sudu">资料速读</a></li>
+              <li><a href="#taocan">套餐与价格</a></li>
+              <li><a href="#xianlu">线路与节点</a></li>
+              <li><a href="#liuliang">流量规则</a></li>
+              <li><a href="#kehuduan">设备与客户端</a></li>
+              <li><a href="#jiesuo">流媒体与 AI</a></li>
+              <li><a href="#youhui">优惠码</a></li>
+              <li><a href="#kefu">客服与退款</a></li>
+              <li><a href="#ceshi">测试记录</a></li>
+              <li><a href="#faq">常见问题</a></li>
+            </ol>
+          </nav>
+          <div class="toc">
+            <strong>证据等级</strong>
+            <p style="margin:0"><span class:list={['tag', ev.cls]}>{ev.label}</span></p>
+            <p class="small" style="margin:8px 0 0">{ev.desc} <a href="/fangfa/">了解标注方法</a></p>
+          </div>
+          <AffLink href={b.affUrl!} name={b.name} ghost />
+        </div>
+      </aside>
+    </div>
+  </article>
+</Base>

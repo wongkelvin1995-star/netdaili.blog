@@ -1,0 +1,74 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE, EVIDENCE } from '../data/site';
+import { brands } from '../lib/brands';
+const n = (k: string) => brands.filter((b) => b.evidence === k).length;
+const title = '资料与证据方法：服务档案的来源、证据等级和计算口径';
+const description = '说明本站服务档案的资料从哪里来、三种证据等级（站长记录 / 品牌方记录 / 待实测）如何划分、每 GB 单价与年付折算怎么算，以及哪些内容我们明确不发布。';
+---
+<Base title={title} description={description} path="/fangfa/" crumbs={[{ name: '资料与证据方法' }]}>
+  <div class="wrap">
+    <header class="page-hd">
+      <span class="eyebrow">方法说明</span>
+      <h1>资料与证据方法</h1>
+      <p class="lede">这页回答三个问题：档案里的字段从哪来，测试记录按什么分级，页面上的数字是怎么算的。</p>
+    </header>
+    <div class="prose" style="padding-bottom:56px">
+      <h2 id="laiyuan">资料来源</h2>
+      <p>{brands.length} 家服务的档案基于一份原始资料库整理，原始资料日期为 <strong>{SITE.dataDate}</strong>。其中一部分字段由站长核对后提供，另一部分来自品牌方填写的资料表。本站在 {SITE.updated} 做了文本层面的审计（字段是否齐全、前后是否矛盾），但<strong>没有</strong>逐家登录官网后台、下单或重新测试。因此：</p>
+      <ul>
+        <li>所有档案统一标注“历史资料 · 待复核”，价格和政策以官网结算页为准；</li>
+        <li>资料里没有的字段写“未收录”，不根据其他信息推断；</li>
+        <li>发现前后矛盾的字段（例如同一品牌出现两种写法的优惠码），直接不展示并说明原因。</li>
+      </ul>
+
+      <h2 id="dengji">三种证据等级</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">等级</th><th scope="col">含义</th><th scope="col" class="n">数量</th><th scope="col">页面上能看到什么</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><span class="tag ev-owner">{EVIDENCE.owner.label}</span></th><td>{EVIDENCE.owner.desc}</td><td class="n">{n('owner')}</td><td>套餐资料 + 站长测试数据（整理自截图或文字记录）</td></tr>
+            <tr><th scope="row"><span class="tag ev-brand">{EVIDENCE.brand.label}</span></th><td>{EVIDENCE.brand.desc}</td><td class="n">{n('brand')}</td><td>套餐资料 + 品牌方自测数据（明确标注）</td></tr>
+            <tr><th scope="row"><span class="tag ev-none">{EVIDENCE.none.label}</span></th><td>{EVIDENCE.none.desc}</td><td class="n">{n('none')}</td><td>只有套餐资料，无任何性能描述</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>还有一个目前为空的等级：<strong>编辑复测</strong>。只有本站编辑在记录了日期、地点、运营商和测试工具的条件下亲自完成的测试，才会使用这个标签。在此之前，我们不会把任何记录称为“亲测”。</p>
+      <p>证据等级描述的是<strong>证据的来源和可核对程度</strong>，不是服务质量的高低。“站长记录”不代表这家更好，“待实测”也不代表这家不好。</p>
+
+      <h2 id="ceshi">测试记录怎么读</h2>
+      <ul>
+        <li><strong>节点延迟样本：</strong>读数是代理客户端显示的节点延迟（毫秒），不含带宽和下载速度，也不等同于真实的跨境往返时延。平均值只统计有读数的节点，超时节点不计入。</li>
+        <li><strong>响应率：</strong>当次样本中有读数的节点比例，不等于长期在线率。</li>
+        <li><strong>测速记录：</strong>下载、上传速度受测试工具、测速服务器位置、本地带宽和时段影响极大。品牌方在高带宽测试线路上得到的读数，反映的是节点带宽上限，不是日常使用速度。</li>
+        <li><strong>连通性检测：</strong>只说明当次能否连上某项服务，不代表可以使用其付费功能，也不保证持续可用。</li>
+      </ul>
+      <p>不同服务的样本在日期、时段、网络环境上都不一致，本站不对它们做横向排序。完整说明见<a href="/zhishi/yanchi-daikuan-doudong/">延迟、带宽、抖动与丢包</a>。</p>
+
+      <h2 id="jisuan">计算口径</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">指标</th><th scope="col">算法</th><th scope="col">注意</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">入门月付</th><td>周期套餐中最便宜的月付价</td><td>排除标注为限时、限量、活动的档位；不含优惠码</td></tr>
+            <tr><th scope="row">每 GB 单价</th><td>月付价 ÷ 每月流量（GB）</td><td>1 TB 按 1000 GB 计；假设流量全部用完</td></tr>
+            <tr><th scope="row">各档最低每 GB</th><td>所有常规月付档中每 GB 单价的最小值</td><td>通常出现在最大的档位</td></tr>
+            <tr><th scope="row">年付折算</th><td>年付总价 ÷（月付价 × 12）</td><td>只在同一档位同时有月付和年付报价时计算</td></tr>
+            <tr><th scope="row">年付小包折合月价</th><td>年价 ÷ 12</td><td>仅作量级参考，这类套餐不能按月购买</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="bufabu">我们不发布的内容</h2>
+      <ul>
+        <li>综合评分、星级、“最快 / 最稳 / 第一”等没有可比证据支撑的结论；</li>
+        <li>虚构的作者体验、用户评价或官方授权声明；</li>
+        <li>资料中存在冲突、尚未确认的优惠码与政策；</li>
+        <li>由单次延迟读数推断出的“可流畅看 4K”“适合直播”之类的能力判断。</li>
+      </ul>
+
+      <h2 id="gengxin">更新与通知</h2>
+      <p>页面内容有实质变更时，我们会更新页面上的日期，并通过 IndexNow 通知搜索引擎重新抓取。排名位置不是我们能承诺的结果，我们以搜索引擎站长工具里的实际抓取、索引和查询数据来评估内容是否有用。</p>
+    </div>
+  </div>
+</Base>

@@ -1,0 +1,15 @@
+---
+import type { RegionStat } from '../lib/brands';
+interface Props { regions: RegionStat[]; scale?: number }
+const { regions, scale = 120 } = Astro.props;
+---
+<div class="bars" role="img" aria-label={`各地区平均延迟：${regions.map((r) => `${r.region} ${r.avg ?? '无读数'}${r.avg ? ' 毫秒' : ''}`).join('，')}`}>
+  {regions.map((r) => (
+    <div class="bar-row">
+      <span>{r.region}</span>
+      <span class="bar-track"><span class="bar-fill" style={`width:${r.avg ? Math.min(100, (r.avg / scale) * 100).toFixed(1) : 0}%`}></span></span>
+      <span class="num">{r.avg ? `${r.avg} ms` : '无读数'}</span>
+    </div>
+  ))}
+</div>
+<p class="small muted">条形按 0–{scale} ms 等比绘制，数值为有响应节点的平均延迟；只反映当次样本。</p>

@@ -1,0 +1,121 @@
+---
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../data/site';
+import { brands, sortByEntry, evidenceOf, yuan, gbText, perGb, pct } from '../../lib/brands';
+
+const list = sortByEntry(brands);
+const entries = list.map((b) => b.metrics.entry!).filter(Boolean);
+const prices = entries.map((e) => e.price);
+const pgs = entries.map((e) => e.perGb);
+const median = (a: number[]) => { const s = [...a].sort((x, y) => x - y); const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+const stat = { minP: Math.min(...prices), maxP: Math.max(...prices), medP: median(prices), minG: Math.min(...pgs), maxG: Math.max(...pgs), medG: median(pgs) };
+const withYear = brands.filter((b) => b.metrics.yearly);
+const title = '机场价格对照表：34 家代理服务的入门月付与每 GB 单价';
+const description = `34 家代理服务套餐价格对照：入门月付 ${yuan(stat.minP)}–${yuan(stat.maxP)}（中位数 ${yuan(stat.medP)}），入门档每 GB ${perGb(stat.minG)}–${perGb(stat.maxG)}。附年付小包价格、年付折算比例和每 GB 成本计算器，资料日期 ${SITE.dataDate}。`;
+---
+<Base title={title} description={description} path="/jiage/" crumbs={[{ name: '价格对照' }]}>
+  <div class="wrap">
+    <header class="page-hd">
+      <span class="eyebrow">价格对照 · 资料日期 {SITE.dataDate}</span>
+      <h1>机场价格对照表：34 家代理服务的入门月付与每 GB 单价</h1>
+      <p class="lede">把 34 家服务最便宜的常规月付档放在一张表里，并换算成每 GB 单价。只比较资料里有明确数字的字段；限时活动价、首单折扣和优惠码都没有算进去。</p>
+    </header>
+
+    <dl class="facts">
+      <div><dt>入门月付区间</dt><dd class="num">{yuan(stat.minP)} – {yuan(stat.maxP)}</dd></div>
+      <div><dt>入门月付中位数</dt><dd class="num">{yuan(stat.medP)}</dd></div>
+      <div><dt>入门档每 GB 区间</dt><dd class="num">{perGb(stat.minG)} – {perGb(stat.maxG)}</dd></div>
+      <div><dt>入门档每 GB 中位数</dt><dd class="num">{perGb(stat.medG)}</dd></div>
+      <div><dt>有年付小包</dt><dd class="num">{withYear.length} / {brands.length} 家</dd></div>
+    </dl>
+
+    <section class="sec" style="padding-top:8px">
+      <h2 id="jisuanqi">每 GB 成本计算器</h2>
+      <p>输入任意套餐的价格和流量，算出每 GB 单价；再填上你预计的实际用量，看“真实每 GB”是多少——用不完的流量会把单价抬高。</p>
+      <form class="filters" id="calc" aria-label="每 GB 成本计算器">
+        <label>套餐价格（元 / 月）<input type="number" name="p" min="0" step="0.01" value="20" inputmode="decimal" /></label>
+        <label>套餐流量（GB / 月）<input type="number" name="g" min="1" step="1" value="100" inputmode="numeric" /></label>
+        <label>我实际用量（GB / 月）<input type="number" name="u" min="1" step="1" value="40" inputmode="numeric" /></label>
+        <output id="calc-out" aria-live="polite" style="margin-left:0;flex-basis:100%;font-size:1rem"></output>
+      </form>
+    </section>
+
+    <h2 id="rumen">入门档对照表（按入门月付从低到高）</h2>
+    <p class="small muted">“入门档”指资料中最便宜的常规月付套餐，已排除标注为限时 / 限量 / 活动的档位。排序仅按价格字段，不是推荐顺序。</p>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th scope="col">服务</th><th scope="col">入门档</th><th scope="col" class="n">月付</th><th scope="col" class="n">每月流量</th><th scope="col" class="n">每 GB</th><th scope="col" class="n">各档最低每 GB</th><th scope="col" class="n">年付折算</th><th scope="col">证据</th></tr>
+        </thead>
+        <tbody>
+          {list.map((b) => {
+            const m = b.metrics; const r = m.cycleRatios.find((x) => x.name === m.entry?.name) ?? m.cycleRatios[0];
+            return (
+              <tr>
+                <th scope="row"><a href={`/fuwu/${b.slug}/`}>{b.name}</a></th>
+                <td>{m.entry?.name}</td>
+                <td class="n">{yuan(m.entry?.price)}</td>
+                <td class="n">{gbText(m.entry?.gb)}</td>
+                <td class="n">{perGb(m.entry?.perGb)}</td>
+                <td class="n">{perGb(m.bestPerGb?.perGb)}</td>
+                <td class="n">{r ? pct(r.ratio) : '未收录'}</td>
+                <td><span class:list={['tag', evidenceOf(b).cls]}>{evidenceOf(b).label}</span></td>
+              </tr>
+            );
+          })}
+        </tbody>
+        <caption>“年付折算”= 年付总价 ÷（月付 × 12），数字越小折扣越大；“未收录”表示资料里没有该档位的年付报价。资料日期 {SITE.dataDate}，以各官网结算页为准。</caption>
+      </table>
+    </div>
+
+    <h2 id="nianfu">年付小包对照表</h2>
+    <p>年付小包是“每月流量很少、按年收费”的低价档，适合只偶尔查资料、用量很小的人。折合月价 = 年价 ÷ 12。</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">服务</th><th scope="col">年付小包</th><th scope="col" class="n">年价</th><th scope="col" class="n">每月流量</th><th scope="col" class="n">折合月价</th><th scope="col" class="n">每 GB</th></tr></thead>
+        <tbody>
+          {[...withYear].sort((a, b) => a.metrics.yearly!.price - b.metrics.yearly!.price).map((b) => {
+            const y = b.metrics.yearly!;
+            return (
+              <tr>
+                <th scope="row"><a href={`/fuwu/${b.slug}/`}>{b.name}</a></th>
+                <td>{y.name}</td>
+                <td class="n">{yuan(y.price)}</td>
+                <td class="n">{gbText(y.gb)}</td>
+                <td class="n">{yuan(y.perMonth)}</td>
+                <td class="n">{y.gb ? perGb(y.price / (y.gb * 12)) : '—'}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+
+    <section class="sec" style="padding-top:16px">
+      <h2 id="zenmedu">怎么读这两张表</h2>
+      <div class="grid g3">
+        <div class="card"><h3>单价低 ≠ 花得少</h3><p>大流量档的每 GB 单价更低，但月付总额更高。每月只用 40 GB 的人买 1000 GB 的档，真实单价反而是最贵的。</p></div>
+        <div class="card"><h3>价格 ≠ 质量</h3><p>这张表只有价格字段。线路、晚高峰表现、客服响应都不在里面，请结合<a href="/fuwu/">档案页</a>的证据等级一起看。</p></div>
+        <div class="card"><h3>年付先别急</h3><p>年付折算从 {pct(Math.min(...brands.flatMap((b) => b.metrics.cycleRatios.map((r) => r.ratio))))} 到 {pct(Math.max(...brands.flatMap((b) => b.metrics.cycleRatios.map((r) => r.ratio))))} 不等。折扣大不代表该买，先读<a href="/zhishi/yuefu-haishi-nianfu/">月付还是年付</a>。</p></div>
+      </div>
+      <p style="margin-top:18px">算法和常见误区的完整说明见 <a href="/zhishi/liuliang-chengben/">每 GB 多少钱：代理服务套餐的流量成本算法</a>。</p>
+    </section>
+  </div>
+  <script is:inline>
+    (function () {
+      var f = document.getElementById('calc'), o = document.getElementById('calc-out');
+      if (!f) return;
+      function run() {
+        var p = parseFloat(f.p.value), g = parseFloat(f.g.value), u = parseFloat(f.u.value);
+        if (!(p >= 0) || !(g > 0)) { o.textContent = '请输入有效的价格和流量。'; return; }
+        var s = '套餐每 GB：¥' + (p / g).toFixed(3);
+        if (u > 0) {
+          var used = Math.min(u, g);
+          s += ' ｜ 按实际用量算的真实每 GB：¥' + (p / used).toFixed(3) + (u > g ? '（用量超过套餐流量，需要更大的档位或重置包）' : '（有 ' + Math.round((1 - used / g) * 100) + '% 的流量用不完）');
+        }
+        o.textContent = s;
+      }
+      f.addEventListener('input', run); f.addEventListener('submit', function (e) { e.preventDefault(); }); run();
+    })();
+  </script>
+</Base>

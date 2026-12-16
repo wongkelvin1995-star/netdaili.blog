@@ -1,0 +1,86 @@
+---
+import Base from './Base.astro';
+import Faq from '../components/Faq.astro';
+import { SITE } from '../data/site';
+import { ARTICLES, articleBySlug } from '../data/articles';
+
+interface Props {
+  slug: string;
+  points: string[]; // 要点摘要
+  faq?: { q: string; a: string }[];
+  related?: string[]; // 相关文章 slug
+}
+const { slug, points, faq = [], related } = Astro.props;
+const a = articleBySlug(slug);
+const path = `/zhishi/${a.slug}/`;
+const html = await Astro.slots.render('default');
+const toc = [...html.matchAll(/<h2[^>]*\sid="([^"]+)"[^>]*>(.*?)<\/h2>/gs)].map((m) => ({ id: m[1], text: m[2].replace(/<[^>]+>/g, '') }));
+const rel = (related ?? ARTICLES.filter((x) => x.category === a.category && x.slug !== a.slug).map((x) => x.slug)).slice(0, 4).map(articleBySlug);
+
+const jsonld: Record<string, unknown>[] = [
+  {
+    '@type': 'Article',
+    headline: a.h1,
+    description: a.description,
+    inLanguage: 'zh-CN',
+    datePublished: a.date,
+    dateModified: a.updated,
+    mainEntityOfPage: SITE.url + path,
+    articleSection: a.category,
+    keywords: a.keywords.join(','),
+    author: { '@type': SITE.author.type, name: SITE.author.name, url: SITE.url + SITE.author.url },
+    publisher: { '@type': 'Organization', name: SITE.name, url: SITE.url, logo: { '@type': 'ImageObject', url: SITE.url + '/logo.png' } },
+    image: SITE.url + '/og-default.png',
+  },
+];
+if (faq.length) jsonld.push({ '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) });
+---
+<Base title={a.title} description={a.description} path={path} type="article" published={a.date} modified={a.updated} crumbs={[{ name: '代理知识', href: '/zhishi/' }, { name: a.h1 }]} jsonld={jsonld}>
+  <article class="wrap">
+    <header class="page-hd">
+      <span class="eyebrow">{a.category}</span>
+      <h1>{a.h1}</h1>
+      <p class="lede">{a.description}</p>
+      <div class="meta">
+        <span>作者：<a href={SITE.author.url}>{SITE.author.name}</a></span>
+        <span>发布：<time datetime={a.date}>{a.date}</time></span>
+        <span>更新：<time datetime={a.updated}>{a.updated}</time></span>
+        <span>约 {a.minutes} 分钟读完</span>
+      </div>
+    </header>
+    <div class="layout">
+      <div class="prose">
+        <div class="keypoints">
+          <strong>本文要点</strong>
+          <ul>{points.map((p) => <li>{p}</li>)}</ul>
+        </div>
+        <Fragment set:html={html} />
+        {faq.length > 0 && <Faq items={faq} />}
+        <hr />
+        <p class="small muted">本文为网络技术科普，不构成对任何服务的担保。文中涉及服务资料的部分，原始资料日期为 {SITE.dataDate}，以各服务官网为准；发现错误可按<a href="/guanyu/#gengzheng">更正流程</a>告知我们。</p>
+      </div>
+      <aside class="aside">
+        <div class="sticky">
+          {toc.length > 1 && (
+            <nav class="toc" aria-label="本文目录">
+              <strong>本文目录</strong>
+              <ol>{toc.map((t) => <li><a href={`#${t.id}`}>{t.text}</a></li>)}</ol>
+            </nav>
+          )}
+          <div class="toc">
+            <strong>相关阅读</strong>
+            <ul style="margin:0;padding-left:1.1em">{rel.map((r) => <li><a href={`/zhishi/${r.slug}/`}>{r.h1}</a></li>)}</ul>
+          </div>
+          <div class="toc">
+            <strong>查资料</strong>
+            <ul style="margin:0;padding-left:1.1em">
+              <li><a href="/fuwu/">34 家服务档案</a></li>
+              <li><a href="/jiage/">套餐价格对照</a></li>
+              <li><a href="/shice/">时段延迟样本</a></li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </article>
+</Base>

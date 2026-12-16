@@ -1,0 +1,148 @@
+﻿---
+import Base from '../../layouts/Base.astro';
+import LatencyBars from '../../components/LatencyBars.astro';
+import { SITE, LINGDONG_SPEEDTEST, SHOW_TEST_IMAGES } from '../../data/site';
+import { brands, latencyTest, imageOf, hasShot } from '../../lib/brands';
+
+const samples = brands
+  .map((b) => ({ b, t: latencyTest(b) }))
+  .filter((x) => x.t && x.t.slot)
+  .sort((x, y) => x.t!.slot!.localeCompare(y.t!.slot!));
+const period: Record<string, string> = { '01': '凌晨低峰', '07': '早间上升期', '11': '午间', '14': '下午平稳期', '17': '傍晚预高峰', '20': '晚间高峰' };
+const title = '节点延迟实测样本：六个时段、六家代理服务的延迟记录';
+const description = `收录六份不同时段（凌晨 1 点至晚上 8 点）的节点延迟样本与一份四节点测速记录，全部为站长提供的单次记录。逐份列出样本数、响应率、各地区平均延迟${SHOW_TEST_IMAGES ? '与原图' : '与最低最高值'}，并说明数据边界——它们不能用来排名。`;
+---
+<Base title={title} description={description} path="/shice/" crumbs={[{ name: '实测样本' }]}>
+  <div class="wrap">
+    <header class="page-hd">
+      <span class="eyebrow">实测样本 · 站长记录</span>
+      <h1>节点延迟实测样本：六个时段的记录与{SHOW_TEST_IMAGES ? '原图' : '分地区数据'}</h1>
+      <p class="lede">这里收录的是站长提供的测试截图整理：六份节点延迟样本分属六家服务、六个不同时段，另有一份四节点测速截图。它们是“某一天某一小时发生了什么”的记录，不是排行榜。</p>
+      <div class="meta"><span class="tag ev-owner">站长记录</span><span>测试方法与网络环境未经第三方独立核实</span><span>本页更新：<time datetime={SITE.updated}>{SITE.updated}</time></span></div>
+    </header>
+
+    <div class="note warn">
+      <strong>先读这三条边界</strong>
+      <ul>
+        <li><strong>不能横向比较：</strong>六份样本来自不同品牌、不同日期、不同时段，测试地点只标注“中国”，未注明省市和运营商。把它们排成快慢名次没有意义。</li>
+        <li><strong>延迟不是网速：</strong>读数是客户端显示的节点延迟，不含带宽和下载速度，也不等同于真实的跨境往返时延。区别见<a href="/zhishi/yanchi-daikuan-doudong/">延迟、带宽、抖动与丢包</a>。</li>
+        <li><strong>单次不是长期：</strong>当次响应率不等于长期在线率。除灵动云样本注明为 2026-11-29 外，其余五份的日期范围为 2026-11-30 至 2026-12-02。</li>
+      </ul>
+    </div>
+
+    <h2 id="shijianzhou">按时段浏览</h2>
+    <ul class="slots">
+      {samples.map(({ b, t }) => (
+        <li>
+          <a class="slot" href={`#${b.slug}`}>
+            <span class="t">{t!.slot}</span>
+            <div class="b">{b.name}</div>
+            <div class="d">{period[t!.slot!.slice(0, 2)]} · {t!.summary!.responded}/{t!.summary!.nodes} 有响应</div>
+          </a>
+        </li>
+      ))}
+    </ul>
+
+    <h2 id="zonglan">样本总览（按时段先后，非排名）</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th scope="col">北京时间</th><th scope="col">服务</th><th scope="col" class="n">有响应 / 样本</th><th scope="col" class="n">样本响应率</th><th scope="col" class="n">有响应节点平均延迟</th><th scope="col" class="n">最低</th><th scope="col" class="n">最高</th><th scope="col">记录形式</th></tr></thead>
+        <tbody>
+          {samples.map(({ b, t }) => (
+            <tr>
+              <th scope="row">{t!.slot}</th>
+              <td><a href={`/fuwu/${b.slug}/#ceshi`}>{b.name}</a></td>
+              <td class="n">{t!.summary!.responded}/{t!.summary!.nodes}</td>
+              <td class="n">{t!.summary!.rate}%</td>
+              <td class="n">{t!.summary!.avg} ms</td>
+              <td class="n">{t!.summary!.min} ms</td>
+              <td class="n">{t!.summary!.max} ms</td>
+              <td>{imageOf(b) ? '截图（附原图）' : hasShot(b) ? '截图整理' : '文字记录'}</td>
+            </tr>
+          ))}
+        </tbody>
+        <caption>样本数不等于该服务的全部节点数：飞猫云样本为测试套餐内的 19 个节点，梯子云为截图中可识别的 49 个节点。</caption>
+      </table>
+    </div>
+
+    {samples.map(({ b, t }) => {
+      const img = imageOf(b);
+      return (
+        <section id={b.slug} style="padding-top:20px">
+          <h2>{t!.slot} · {b.name}（{period[t!.slot!.slice(0, 2)]}）</h2>
+          <p class="small muted">记录时间：{t!.when}</p>
+          <dl class="facts">
+            <div><dt>样本节点</dt><dd class="num">{t!.summary!.nodes}</dd></div>
+            <div><dt>有响应</dt><dd class="num">{t!.summary!.responded}</dd></div>
+            <div><dt>超时</dt><dd class="num">{t!.summary!.timeout}</dd></div>
+            <div><dt>平均延迟</dt><dd class="num">{t!.summary!.avg} ms<small>仅统计有读数的节点</small></dd></div>
+            <div><dt>最低 / 最高</dt><dd class="num">{t!.summary!.min} / {t!.summary!.max} ms</dd></div>
+          </dl>
+          <div class="split">
+            <div>
+              <h3>各地区平均延迟</h3>
+              <LatencyBars regions={t!.regions!} />
+              <div class="table-wrap">
+                <table>
+                  <thead><tr><th scope="col">地区</th><th scope="col" class="n">节点</th><th scope="col" class="n">响应</th><th scope="col" class="n">超时</th><th scope="col" class="n">平均</th><th scope="col" class="n">最低</th><th scope="col" class="n">最高</th></tr></thead>
+                  <tbody>{t!.regions!.map((r) => <tr><th scope="row">{r.region}</th><td class="n">{r.nodes}</td><td class="n">{r.responded}</td><td class="n">{r.timeout}</td><td class="n">{r.avg ? `${r.avg} ms` : '—'}</td><td class="n">{r.min ? `${r.min} ms` : '—'}</td><td class="n">{r.max ? `${r.max} ms` : '—'}</td></tr>)}</tbody>
+                </table>
+              </div>
+              <p><a href={`/fuwu/${b.slug}/#ceshi`}>查看{b.name}档案里的完整读图说明 →</a></p>
+            </div>
+            {img ? (
+              <figure class="shot">
+                <a href={img.src}><img src={img.src} width={img.w} height={img.h} alt={img.alt} loading="lazy" decoding="async" /></a>
+                <figcaption>{b.name} {t!.slot} 节点延迟实测图（站长提供的截图整理）。图内“适合人群”等文字为原图描述，本站未验证。</figcaption>
+              </figure>
+            ) : hasShot(b) ? (
+              <div class="note"><strong>数据整理自截图</strong><p>这份样本由站长提供的客户端测试截图整理而成。原始截图暂未在本站公开，这里只展示整理后的数字；节点数、超时节点和各地区读数均按截图逐项记录。</p></div>
+            ) : (
+              <div class="note"><strong>只有文字记录</strong><p>这份样本只有文字记录，没有对应的截图，因此可核对性低于其他五份。</p></div>
+            )}
+          </div>
+        </section>
+      );
+    })}
+
+    <section id="speedtest" style="padding-top:20px">
+      <h2>附：灵动云四节点 {LINGDONG_SPEEDTEST.tool} 记录</h2>
+      <p>与上面的延迟样本不同，这一份测的是下载、上传、延迟、抖动和丢包。测试时间为 {LINGDONG_SPEEDTEST.window}，属于凌晨低峰时段的单次测试。</p>
+      <div class="split">
+        <div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">节点</th><th scope="col">测速服务器</th><th scope="col" class="n">下载 Mbps</th><th scope="col" class="n">上传 Mbps</th><th scope="col" class="n">延迟 ms</th><th scope="col" class="n">抖动 ms</th><th scope="col" class="n">丢包</th></tr></thead>
+              <tbody>{LINGDONG_SPEEDTEST.rows.map((r) => <tr><th scope="row">{r.node}</th><td>{r.loc}</td><td class="n">{r.down}</td><td class="n">{r.up}</td><td class="n">{r.latency}</td><td class="n">{r.jitter}</td><td class="n">{r.loss}</td></tr>)}</tbody>
+              <caption>下载 / 上传为测速工具给出的第 90 百分位读数。香港节点的丢包率当次未测出。</caption>
+            </table>
+          </div>
+          <div class="note">
+            <strong>同一家服务，两次测速差别很大</strong>
+            <p>灵动云档案里另有一份 2026-10-28 晚高峰（21:26–21:45，中国联通）的站长测速：香港下载 10.8 Mbps、新加坡 13.2 Mbps、美国 7.07 Mbps。和这份凌晨记录里的 57–104 Mbps 相比差了一个量级。时段、测速工具、本地网络都不同，哪一份都不能单独代表“灵动云的速度”——这正是我们反对用单次测速下结论的原因。</p>
+          </div>
+          <p><a href="/fuwu/lingdongyun/#ceshi">查看灵动云档案里的全部测试记录 →</a></p>
+        </div>
+        {SHOW_TEST_IMAGES ? (
+          <figure class="shot">
+            <a href={LINGDONG_SPEEDTEST.image.src}><img src={LINGDONG_SPEEDTEST.image.src} width={LINGDONG_SPEEDTEST.image.w} height={LINGDONG_SPEEDTEST.image.h} alt={LINGDONG_SPEEDTEST.image.alt} loading="lazy" decoding="async" /></a>
+            <figcaption>灵动云四节点测速汇总图（站长提供，已隐去 IP 与网络信息）。</figcaption>
+          </figure>
+        ) : (
+          <div class="note"><strong>数据整理自截图</strong><p>表中数值逐项抄录自站长提供的测速截图。截图没有注明测试日期和所用网络，原图暂未在本站公开。</p></div>
+        )}
+      </div>
+    </section>
+
+    <section class="sec" style="padding-top:24px">
+      <h2 id="queshi">这些样本还缺什么</h2>
+      <ul>
+        <li>六份延迟样本只覆盖 34 家中的 6 家；另有 10 家只有品牌方提供的测速记录，18 家没有任何测试记录，见<a href="/fuwu/">服务档案</a>。</li>
+        <li>没有同一家服务在多个时段的连续记录，所以看不出“晚高峰比凌晨差多少”。</li>
+        <li>没有注明省市与运营商，无法判断对你所在网络的参考价值。</li>
+        <li>没有编辑独立复测。今后若有复测，会单独标注为“编辑复测”，不与站长记录混在一起。</li>
+      </ul>
+      <p>逐份解读见 <a href="/zhishi/liuge-shiduan-yanchi/">六个时段的节点延迟样本：能读出什么，不能读出什么</a>。</p>
+    </section>
+  </div>
+</Base>

@@ -1,0 +1,76 @@
+---
+import Article from '../../layouts/Article.astro';
+import { brands } from '../../lib/brands';
+const protoCount = (re: RegExp) => brands.filter((b) => b.line.protocol && re.test(b.line.protocol)).length;
+const withProto = brands.filter((b) => b.line.protocol).length;
+const points = [
+  '网络代理和 VPN 是两种技术；“机场”不是技术，而是出售代理节点订阅的服务商。',
+  '传统代理只转发设置了代理的应用，VPN 默认接管整台设备；代理客户端开启 TUN 模式后也能接管全部流量。',
+  '是否加密不由“代理还是 VPN”决定，而由具体协议决定。',
+  '机场按月流量档位计费，商业 VPN 多为包月不限流量，两者的选择逻辑不同。',
+];
+const faq = [
+  { q: '“机场”这个名字是怎么来的？', a: '一种流行的说法是：早期广泛使用的代理工具 Shadowsocks 图标是一架纸飞机，提供这类节点的服务商就被戏称为“机场”，节点则是“航线”。它是中文网络社区的俗称，不是正式的技术术语。' },
+  { q: '用了机场还需要 VPN 吗？', a: '一般不需要同时使用。两者做的事情有重叠，叠加使用会让流量绕两次路，速度下降且容易出现连接问题。公司要求使用的办公 VPN 是另一回事，它用于访问内网，和个人使用的代理并不冲突，但同时开启时需要注意路由规则。' },
+  { q: '代理客户端里显示“VPN 已连接”是怎么回事？', a: '手机系统只允许应用通过“VPN 接口”来接管全机流量。所以代理客户端在 iPhone 和安卓上都会申请 VPN 权限，状态栏出现 VPN 图标。它使用的仍然是代理协议，只是借用了系统的 VPN 通道。' },
+  { q: '哪一种更安全？', a: '安全性取决于协议是否加密、服务提供方是否可信，以及客户端来源是否可靠，而不取决于名字。一个来历不明的“免费 VPN”并不比一个正规运营的代理服务更安全。' },
+];
+---
+<Article slug="daili-vpn-jichang-qubie" points={points} faq={faq} related={['wangluo-daili-shi-shenme', 'xitong-daili-tun-moshi', 'daili-xieyi-duibi', 'wangluo-daili-zenme-xuan']}>
+  <h2 id="jielun">先给结论</h2>
+  <div class="define">
+    <p><strong>网络代理</strong>是“把请求交给中间服务器转发”的技术；<strong>VPN</strong> 是“在系统层建立一条加密隧道”的技术；<strong>机场</strong>是卖代理节点使用权的商家。前两个是技术名词，第三个是行业俗称。</p>
+  </div>
+  <p>之所以容易混，是因为三者在日常使用中的效果看起来差不多：打开一个软件，点一下连接，网络出口就变了。但它们工作的层级、接管的范围和计费方式都不一样，弄清楚之后，很多“为什么这个应用不走代理”“为什么状态栏有 VPN 图标”的疑问就都有了答案。</p>
+
+  <h2 id="duibi">一张表看三者的区别</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">对比项</th><th scope="col">网络代理</th><th scope="col">VPN</th><th scope="col">机场</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">性质</th><td>技术</td><td>技术</td><td>服务商（卖代理节点订阅）</td></tr>
+        <tr><th scope="row">工作层级</th><td>应用层 / 会话层（HTTP、SOCKS5 及各类加密代理协议）</td><td>网络层（创建虚拟网卡，转发 IP 数据包）</td><td>使用代理协议</td></tr>
+        <tr><th scope="row">默认接管范围</th><td>读取代理设置的应用</td><td>整台设备的全部流量</td><td>取决于客户端模式（系统代理或 TUN）</td></tr>
+        <tr><th scope="row">加密</th><td>取决于协议</td><td>有</td><td>取决于节点协议</td></tr>
+        <tr><th scope="row">分流能力</th><td>强：可按域名、IP、应用设定规则</td><td>通常较弱，多为全部走或全部不走</td><td>强：客户端自带规则</td></tr>
+        <tr><th scope="row">常见客户端</th><td>系统设置、浏览器扩展、Clash 系客户端等</td><td>系统自带 VPN、各厂商专用 App</td><td>服务商官方客户端或第三方代理客户端</td></tr>
+        <tr><th scope="row">常见计费</th><td>自建无费用；商业代理按 IP 或流量</td><td>包月 / 包年，通常不限流量</td><td>按每月流量档位订阅</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="daili">网络代理：按应用转发</h2>
+  <p>传统意义上的代理是“应用主动配合”的：浏览器读到系统里设置了代理，就把请求发给代理服务器；不读这个设置的程序（很多游戏、部分命令行工具）则照常直连。所以你会遇到“浏览器能打开，某个软件却连不上”的情况。</p>
+  <p>代理的优势是<strong>灵活</strong>。现代代理客户端可以写规则：国内网站直连、指定网站走指定节点、广告域名直接拒绝。同一时间不同流量可以走不同出口，这是多数 VPN 做不到的。更多原理见<a href="/zhishi/wangluo-daili-shi-shenme/">网络代理是什么</a>。</p>
+
+  <h2 id="vpn">VPN：系统层的加密隧道</h2>
+  <p>VPN（Virtual Private Network，虚拟专用网络）最初是为企业设计的：员工在外面通过一条加密隧道接入公司内网，就像人坐在办公室里一样。它在系统里创建一块虚拟网卡，所有应用发出的数据包都先进入这块网卡，再经隧道送到 VPN 服务器。</p>
+  <p>因为工作在网络层，VPN 不需要应用配合，<strong>默认接管一切</strong>；也因为如此，它不太擅长精细分流。WireGuard、OpenVPN、IPsec 是常见的 VPN 协议。面向个人销售的商业 VPN，本质上是把“接入公司内网”换成了“接入服务商的服务器”。</p>
+
+  <h2 id="jichang">机场：卖代理节点订阅的服务商</h2>
+  <p>“机场”提供的是一组代理服务器（节点）的使用权。购买后你会得到一个账号，用官方客户端登录，或得到一条订阅链接导入第三方客户端，客户端里就会出现一排节点可供切换。</p>
+  <p>从本站整理的 {brands.length} 家服务资料看，机场有几个共同特征：</p>
+  <ul>
+    <li><strong>用的是代理协议，不是 VPN 协议。</strong>在收录了协议字段的 {withProto} 家里，标称支持 VLESS 的有 {protoCount(/VLESS/)} 家，支持 Shadowsocks 的有 {protoCount(/Shadowsocks/)} 家，支持 Trojan 的有 {protoCount(/Trojan/)} 家（同一家可支持多种）。</li>
+    <li><strong>按流量计费。</strong>套餐以“每月多少 GB”划档，用完需要等重置或另购流量，这与多数商业 VPN 的“包月不限流量”不同。计费规则见<a href="/zhishi/beilv-liuliang-guize/">倍率、流量重置与不限时流量包</a>。</li>
+    <li><strong>节点多、可分流。</strong>常见配置是几十个节点分布在香港、日本、新加坡、美国等地，配合客户端规则使用。</li>
+    <li><strong>线路是卖点。</strong>套餐页上常见 IEPL、IPLC 等专线字样，含义见<a href="/zhishi/iepl-iplc-zhuanxian/">IEPL 与 IPLC 专线是什么</a>。</li>
+  </ul>
+
+  <h2 id="mohu">界线为什么越来越模糊</h2>
+  <p>两个变化让“代理”和“VPN”在体验上趋同：</p>
+  <ol>
+    <li><strong>代理客户端有了 TUN 模式。</strong>它同样创建虚拟网卡接管全机流量，再用代理协议发出去。效果上和 VPN 一样“全部接管”，同时保留了按规则分流的能力。详见<a href="/zhishi/xitong-daili-tun-moshi/">系统代理、TUN 模式与规则分流</a>。</li>
+    <li><strong>手机系统的限制。</strong>iOS 和安卓只开放了“VPN 接口”给应用接管流量，所以无论哪种代理客户端，在手机上都表现为一个 VPN 连接。</li>
+  </ol>
+  <p>因此今天更实用的区分方法不是纠结名字，而是问三个问题：它用什么协议？接管多大范围的流量？谁在运营服务器？</p>
+
+  <h2 id="zenmexuan">我该用哪一种</h2>
+  <ul>
+    <li><strong>访问公司内网、远程办公：</strong>用公司提供的 VPN，这是它的本职工作。</li>
+    <li><strong>只是偶尔让浏览器换个出口：</strong>浏览器或系统里手动设置一个代理即可，步骤见<a href="/zhishi/wangluo-daili-shezhi/">网络代理怎么设置</a>。</li>
+    <li><strong>需要分流、多个地区出口：</strong>这是代理客户端加节点订阅的典型场景。选择时怎么比较，见<a href="/zhishi/wangluo-daili-zenme-xuan/">五步筛选法</a>和<a href="/fuwu/">服务档案</a>。</li>
+    <li><strong>在公共 Wi-Fi 上想保护全部流量：</strong>选一个全机接管且加密的方案——VPN，或开启 TUN 模式并使用加密协议的代理客户端。</li>
+  </ul>
+  <p>无论哪一种，都请在遵守所在地法律法规和网络管理规定的前提下使用。</p>
+</Article>

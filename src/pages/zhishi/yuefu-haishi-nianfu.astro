@@ -1,0 +1,82 @@
+---
+import Article from '../../layouts/Article.astro';
+import { brands, pct } from '../../lib/brands';
+const n = brands.length;
+// 每家取入门档（若入门档无年付报价则取第一个有报价的档位）的年付折算
+const ratios = brands
+  .map((b) => ({ b, r: b.metrics.cycleRatios.find((x) => x.name === b.metrics.entry?.name) ?? b.metrics.cycleRatios[0] }))
+  .filter((x) => x.r);
+const rs = ratios.map((x) => x.r!.ratio).sort((a, b) => a - b);
+const median = rs.length % 2 ? rs[(rs.length - 1) / 2] : (rs[rs.length / 2 - 1] + rs[rs.length / 2]) / 2;
+const band = (lo: number, hi: number) => rs.filter((x) => x >= lo && x < hi).length;
+const noYear = n - ratios.length;
+const multi = brands.filter((b) => b.metrics.cyclesOffered.includes('两年付') || b.metrics.cyclesOffered.includes('三年付')).length;
+const refundNo = brands.filter((b) => /不支持|不接受|不提供/.test(b.support['退款'] ?? '')).length;
+const refundMissing = brands.filter((b) => !b.support['退款']).length;
+const points = [
+  '年付折算 = 年付总价 ÷（月付 × 12），数字越小折扣越大。',
+  `资料中有年付报价的 ${ratios.length} 家，折算比例从 ${pct(rs[0])} 到 ${pct(rs[rs.length - 1])}，中位数约 ${pct(median)}。`,
+  '长周期省下的钱，是用“服务一年内不出问题”的风险换来的；多数服务的退款条款并不明确。',
+  '稳妥的顺序：月付一到两个月 → 季付或半年付 → 确实长期满意再考虑年付。',
+];
+const faq = [
+  { q: '年付能便宜多少？', a: `以本站整理的资料为例，同一档位年付总价相当于“月付 × 12”的 ${pct(rs[0])} 到 ${pct(rs[rs.length - 1])}，中位数约 ${pct(median)}，也就是常见的八折到八五折。具体到每一家，见价格对照表里的“年付折算”一列。` },
+  { q: '年付之后不满意能退款吗？', a: `不要默认可以。${n} 家资料里，${refundNo} 家明确写了不支持退款，${refundMissing} 家没有收录退款政策，其余多为“联系客服按订单处理”。付款前请向客服问清退款条件，并保留答复记录。` },
+  { q: '两年付、三年付值得买吗？', a: '折扣通常更大，但风险也随时间放大。三年内服务商的线路、政策甚至是否继续运营都可能变化。除非是已经稳定使用很久、且金额在自己可承受损失范围内的服务，否则不建议选择超过一年的周期。' },
+  { q: '季付和半年付算长周期吗？', a: '算是折中方案。折扣比年付小（常见九五折、九折），但锁定时间短，适合作为从月付过渡到年付之间的一步。' },
+];
+---
+<Article slug="yuefu-haishi-nianfu" points={points} faq={faq} related={['liuliang-chengben', 'beilv-liuliang-guize', 'wangluo-daili-zenme-xuan', 'dingyue-lianjie-anquan']}>
+  <h2 id="suanfa">先把折扣算清楚</h2>
+  <p>套餐页上的“年付 8 折”“年付立省 ¥xx”说法不一，统一换算成一个比例最直观：</p>
+  <div class="define"><p><strong>年付折算 = 年付总价 ÷（月付价 × 12）</strong></p></div>
+  <p>例如月付 ¥20、年付 ¥204：204 ÷ 240 = 85%，相当于八五折，一年省 ¥36。再把省下的钱除以 12，就是“每月便宜了多少”——这个例子里是每月 ¥3。把折扣还原成绝对金额，往往会发现它没有看上去那么诱人。</p>
+
+  <h2 id="fenbu">{n} 家资料里的年付折扣</h2>
+  <p>在同一档位同时收录了月付和年付报价的 {ratios.length} 家里（另有 {noYear} 家的资料没有可计算的年付报价）：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">年付折算比例</th><th scope="col">相当于</th><th scope="col" class="n">服务数</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">低于 75%</th><td>七五折以下</td><td class="n">{band(0, 0.75)}</td></tr>
+        <tr><th scope="row">75% – 82%</th><td>约八折</td><td class="n">{band(0.75, 0.82)}</td></tr>
+        <tr><th scope="row">82% – 90%</th><td>约八五折</td><td class="n">{band(0.82, 0.9)}</td></tr>
+        <tr><th scope="row">90% 及以上</th><td>九折以上，折扣很小</td><td class="n">{band(0.9, 9)}</td></tr>
+      </tbody>
+      <caption>取各家入门档计算；区间 {pct(rs[0])} – {pct(rs[rs.length - 1])}，中位数 {pct(median)}。资料日期 2026-12-09。</caption>
+    </table>
+  </div>
+  <p>另外有 {multi} 家提供两年付或三年付，折扣进一步加大。逐家数字见<a href="/jiage/">价格对照表</a>的“年付折算”列。</p>
+  <p>折扣特别大（比如低于七折）并不自动意味着划算，它同样可能反映服务商希望尽快回笼资金。折扣大小不能用来判断服务是否可靠。</p>
+
+  <h2 id="fengxian">长周期的四个风险</h2>
+  <h3>一、服务质量会变</h3>
+  <p>你付款时体验到的线路质量，不保证十二个月后还一样。用户增多、线路调整、晚高峰拥挤，都可能发生在付款之后。本站收录的<a href="/shice/">延迟样本</a>都只是某一小时的记录，就是因为这类数据天然有时效。</p>
+  <h3>二、政策会变</h3>
+  <p>订阅链接的申请条件、支持的客户端、付款渠道，都可能在套餐有效期内调整。资料里就有服务的第三方订阅资格在几个月内发生过变化的记录。月付用户可以用“不续费”来应对，年付用户的选择余地小得多。</p>
+  <h3>三、退款不确定</h3>
+  <p>{n} 家资料中，{refundNo} 家明确不支持退款，{refundMissing} 家没有收录退款政策，其余多为“联系客服、按订单条款处理”，几乎没有写明比例和期限的。<strong>做决定时，应当假设这笔钱付出去就退不回来。</strong></p>
+  <h3>四、服务可能中止</h3>
+  <p>这个行业里服务商停止运营并不罕见。周期越长，遇到的概率越高。资料里部分服务成立时间不足一年，长期运营记录有限。</p>
+
+  <h2 id="shenme">什么情况下年付说得过去</h2>
+  <ul>
+    <li>已经<strong>月付使用了至少一两个月</strong>，包括晚高峰在内的体验都满意；</li>
+    <li>客服有过实际沟通，响应正常；</li>
+    <li>年付总额在你<strong>可以接受全部损失</strong>的范围内；</li>
+    <li>买的是用量很小的年付小包——金额低（多在一百元上下），即使出问题损失也有限。这类套餐的算法见<a href="/zhishi/liuliang-chengben/#qita">流量成本一文</a>。</li>
+  </ul>
+
+  <h2 id="shunxu">一个稳妥的付款顺序</h2>
+  <ol class="steps">
+    <li><strong>月付入门档。</strong>用来验证线路、客户端和客服，这一步相当于付费试用。</li>
+    <li><strong>根据实际用量调整档位。</strong>一个月后看面板里的已用流量，买大了就降，不够就升。</li>
+    <li><strong>季付或半年付。</strong>连续满意两个月以上，再考虑中等周期，折扣常见九五折到九折。</li>
+    <li><strong>年付。</strong>只在长期稳定使用之后，并且金额可承受时选择。</li>
+  </ol>
+  <div class="note">
+    <strong>关于“先买再说”的优惠</strong>
+    <p>限时折扣、名额有限之类的提示会催促你尽快付年费。优惠错过了通常还会再有；钱付出去而服务不合适，损失却是确定的。优惠码的使用条件见各档案页，且以结算页实际显示的金额为准。</p>
+  </div>
+  <p>把付款周期放到整体选择流程里看，见<a href="/zhishi/wangluo-daili-zenme-xuan/">网络代理服务怎么选：五步筛选法</a>。</p>
+</Article>

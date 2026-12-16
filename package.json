@@ -1,0 +1,21 @@
+{
+  "name": "netdaili-blog",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "网络代理（netdaili.blog）：网络代理知识库与 34 家服务资料档案，Astro 静态站点。",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "import": "node scripts/import-brands.mjs",
+    "build": "astro build",
+    "preview": "astro preview --port 4321",
+    "audit": "node scripts/audit-site.mjs",
+    "indexnow": "node scripts/indexnow.mjs"
+  },
+  "dependencies": {
+    "astro": "7.5.2"
+  }
+}

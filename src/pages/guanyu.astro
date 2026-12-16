@@ -1,0 +1,47 @@
+---
+import Base from '../layouts/Base.astro';
+import { SITE } from '../data/site';
+import { brands } from '../lib/brands';
+import { ARTICLES } from '../data/articles';
+const title = '关于本站：定位、编辑方针与更正流程';
+const description = '网络代理（netdaili.blog）是一个讲解网络代理原理与设置方法、并整理代理服务公开资料的独立博客。本页说明本站做什么、不做什么、内容由谁负责，以及如何提交更正。';
+const jsonld = [{ '@type': 'AboutPage', name: title, url: SITE.url + '/guanyu/', inLanguage: 'zh-CN', about: { '@type': 'Organization', name: SITE.name, url: SITE.url } }];
+---
+<Base title={title} description={description} path="/guanyu/" crumbs={[{ name: '关于本站' }]} jsonld={jsonld}>
+  <div class="wrap">
+    <header class="page-hd">
+      <span class="eyebrow">关于</span>
+      <h1>关于网络代理（netdaili.blog）</h1>
+      <p class="lede">一个把“网络代理”这件事讲清楚的地方：先讲原理和操作，再提供可核对的服务资料。</p>
+    </header>
+    <div class="prose" style="padding-bottom:56px">
+      <h2 id="dingwei">本站做什么</h2>
+      <p>搜索“网络代理”的人，问题通常很具体：这是什么意思？在哪里设置？怎么关掉？为什么提示代理服务器出现问题？本站的第一件事，就是用步骤和图把这些问题回答清楚。目前有 {ARTICLES.length} 篇原创讲解，集中在<a href="/zhishi/">代理知识</a>栏目。</p>
+      <p>第二件事是整理资料。我们为 {brands.length} 家代理服务各建了一份<a href="/fuwu/">资料档案</a>，把套餐价格换算成每 GB 单价和年付折算比例，把收到的测试记录按来源分类标注，并写明每份记录的样本范围与边界。</p>
+
+      <h2 id="buzuo">本站不做什么</h2>
+      <ul>
+        <li><strong>不做没有依据的排名。</strong>没有预先公布的评价标准和可比较的证据，就不存在“第一名”。</li>
+        <li><strong>不写没有做过的测评。</strong>没有测试记录的服务，只有资料档案，没有评分、没有“稳定”“高速”之类的标签。</li>
+        <li><strong>不虚构体验和评价。</strong>本站不编造作者使用经历、用户评论或“官方授权”字样。</li>
+        <li><strong>不把品牌自测写成独立测试。</strong>品牌方提供的数据一律标注为“品牌方记录”。</li>
+      </ul>
+
+      <h2 id="zuozhe">内容由谁负责</h2>
+      <p>本站文章与资料整理由<strong>{SITE.author.name}</strong>署名并负责。{SITE.author.bio}服务资料与测试截图由站长和各品牌方提供，原始资料日期为 {SITE.dataDate}；我们在整理时做过一轮文本审计，但没有逐项到各官网后台重新核实，所以档案页统一标注为“历史资料 · 待复核”。</p>
+      <p>本站与档案中的服务存在推广合作关系，详见<a href="/shengming/">商业关系与免责声明</a>。</p>
+
+      <h2 id="gengzheng">更正流程</h2>
+      <p>资料会过期，我们也会出错。如果你发现价格、政策或技术说明有误：</p>
+      <ol>
+        <li>记下出错的页面地址和具体字段；</li>
+        <li>附上能证明正确信息的依据（例如官网套餐页或结算页截图）；</li>
+        <li>{SITE.contactEmail ? <>发送到 <a href={`mailto:${SITE.contactEmail}`}>{SITE.contactEmail}</a>。</> : '提交到本站的联系渠道（联系方式待站长确认后在本页公布）。'}核实后我们会修改页面，并更新页面上的“更新日期”。</li>
+      </ol>
+      <p>涉及品牌方的更正请求，同样需要提供可核对的依据；我们不会仅凭品牌方的口头说明提高任何一家的证据等级。</p>
+
+      <h2 id="heguitishi">使用提示</h2>
+      <p>本站内容用于网络技术学习与信息参考。不同国家和地区对网络代理、跨境联网服务有不同的法律规定，学校和企业网络也有各自的管理制度，请在遵守当地法律法规和网络管理规定的前提下使用相关技术。</p>
+    </div>
+  </div>
+</Base>

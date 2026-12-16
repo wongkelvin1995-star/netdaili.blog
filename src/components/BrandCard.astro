@@ -1,0 +1,34 @@
+---
+import type { Brand } from '../lib/brands';
+import { evidenceOf, lineLabel, yuan, gbText, perGb } from '../lib/brands';
+interface Props { b: Brand; h?: 'h2' | 'h3' }
+const { b, h = 'h3' } = Astro.props;
+const ev = evidenceOf(b);
+const m = b.metrics;
+const H = h;
+---
+<article
+  class="card bcard"
+  data-ev={b.evidence}
+  data-price={m.entry?.price ?? ''}
+  data-pergb={m.bestPerGb?.perGb ?? ''}
+  data-maxgb={m.maxGb ?? ''}
+  data-line={b.line.tags.join(' ')}
+  data-name={b.name}
+>
+  <div class="bcard-hd">
+    <H><a href={`/fuwu/${b.slug}/`}>{b.name}</a></H>
+    <span class:list={['tag', ev.cls]} title={ev.desc}>{ev.label}</span>
+  </div>
+  <dl>
+    <div><dt>入门月付</dt><dd class="num">{yuan(m.entry?.price)}</dd></div>
+    <div><dt>入门流量</dt><dd class="num">{gbText(m.entry?.gb)}</dd></div>
+    <div><dt>最低每 GB</dt><dd class="num">{perGb(m.bestPerGb?.perGb)}</dd></div>
+  </dl>
+  <p class="line">
+    {b.line.nodeCount ? `${b.line.nodeCount} 个节点` : '节点数未收录'} · {lineLabel(b) ?? (b.line.tags.length ? '线路按档位不同' : '线路类型未收录')}{b.line.protocol ? ` · ${b.line.protocol.replace(/（.*）/, '')}` : ''}
+  </p>
+  <div class="acts">
+    <a href={`/fuwu/${b.slug}/`}>查看{b.name}档案 →</a>
+  </div>
+</article>

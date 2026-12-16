@@ -1,0 +1,96 @@
+---
+import Article from '../../layouts/Article.astro';
+import { brands } from '../../lib/brands';
+const n = brands.length;
+const oneX = brands.filter((b) => /1x/i.test(b.line.multiplier ?? '')).length;
+const multMissing = brands.filter((b) => !b.line.multiplier).length;
+const packs = brands.filter((b) => b.planGroups.some((g) => g.kind === 'pack' && g.plans.length)).length;
+const yearly = brands.filter((b) => b.metrics.yearly).length;
+const custom = brands.filter((b) => b.planGroups.some((g) => g.kind === 'custom' && g.plans.length)).length;
+const unlimitedDev = brands.filter((b) => /不限/.test(b.device['设备数'] ?? '')).length;
+const points = [
+  '倍率是流量的计费系数：1x 用多少扣多少，2x 用 1 GB 扣 2 GB。',
+  '周期套餐的流量按周期重置，用不完不结转到下一期。',
+  '不限时流量包一次购买、用完为止、不过期，单价通常高于周期套餐。',
+  '“不限速”“不限设备”说的是不做人为限制，不是对速度的承诺；所有设备共用同一份流量。',
+];
+const faq = [
+  { q: '1x 倍率是什么意思？', a: '表示计费流量等于实际使用的流量：通过该节点传输了 1 GB，账户就扣 1 GB。倍率为 2x 的节点扣 2 GB，0.5x 的节点扣 0.5 GB。高倍率通常用在成本更高的线路上。' },
+  { q: '上传的流量也算吗？', a: '绝大多数服务按上传与下载之和计费。视频通话、网盘上传、直播推流等上传量大的场景，流量消耗会比只看视频时快得多。具体以服务商面板的统计为准。' },
+  { q: '流量用完了会怎样？', a: '通常是无法继续连接，直到下一个重置日；部分服务提供“重置包”，付费后立即恢复当期流量。是否提供、价格多少，各家不同，见对应档案页的流量规则。' },
+  { q: '流量是自然月重置还是按购买日重置？', a: '多数服务按购买日（或每 30 天）重置，而不是每月 1 日。例如 12 月 16 日购买，就在次月 16 日前后重置。以面板显示的重置日期为准。' },
+];
+---
+<Article slug="beilv-liuliang-guize" points={points} faq={faq} related={['liuliang-chengben', 'yuefu-haishi-nianfu', 'wangluo-daili-zenme-xuan', 'daili-vpn-jichang-qubie']}>
+  <h2 id="jifei">代理服务是怎么计费的</h2>
+  <p>与多数“包月不限流量”的商业 VPN 不同，面向个人的代理服务（俗称机场）几乎都按流量计费：你买的是“在一段时间内可使用的流量额度”。理解下面几条规则，才能看懂套餐页，也才能算清<a href="/zhishi/liuliang-chengben/">每 GB 成本</a>。</p>
+
+  <h2 id="beilv">倍率</h2>
+  <div class="define"><p><strong>扣除的流量 = 实际使用的流量 × 节点倍率</strong></p></div>
+  <p>倍率是服务商给每个节点设定的计费系数。成本高的线路可能被设为 2x、3x，让用户为它多付一些；备用或限速节点可能被设为 0.5x 甚至更低作为补偿。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">节点倍率</th><th scope="col">实际使用 10 GB 时扣除</th><th scope="col">等效影响</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">0.5x</th><td class="n">5 GB</td><td>套餐流量相当于翻倍</td></tr>
+        <tr><th scope="row">1x</th><td class="n">10 GB</td><td>所见即所得</td></tr>
+        <tr><th scope="row">2x</th><td class="n">20 GB</td><td>套餐流量相当于减半，真实单价翻倍</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>在本站整理的 {n} 家资料里，{oneX} 家标称 1x 倍率（多数写作“全节点 1x”），{multMissing} 家没有收录倍率字段。有的资料只说明了某一档套餐为 1x，其他档位未列出。倍率直接影响真实成本，没有写明的应在购买前向客服确认，或购买后在客户端的节点列表里查看。</p>
+
+  <h2 id="chongzhi">流量重置与不结转</h2>
+  <p>周期套餐（月付、季付、年付等）的流量按周期发放：</p>
+  <ul>
+    <li><strong>按周期重置。</strong>常见是从购买日起每 30 天或每月重置一次。季付、年付并不是一次给足三个月或一年的流量，而是每期发放一次。</li>
+    <li><strong>不结转。</strong>当期没用完的流量在重置时清零，不会累加到下一期。这就是大档位“标称单价低、真实单价高”的原因。</li>
+    <li><strong>用完即停。</strong>当期流量耗尽后无法继续使用，需等待重置，或购买重置包（如果提供）。重置包的常见定价是等于该套餐的月付价。</li>
+  </ul>
+  <p>资料中各家的写法略有不同，例如“每月重置”“每 30 天刷新”“季付及以上每 30 天刷新”。具体规则请以对应<a href="/fuwu/">档案页</a>的“流量规则”一节和官方面板为准。</p>
+
+  <h2 id="zhonglei">四类常见套餐</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">类型</th><th scope="col">怎么计</th><th scope="col">适合</th><th scope="col" class="n">资料中提供的服务数</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">周期套餐</th><td>每期固定流量，到期重置，不结转</td><td>用量稳定的人</td><td class="n">{n}</td></tr>
+        <tr><th scope="row">年付小包</th><td>每月少量流量，按年收费</td><td>用量很小、求总价低</td><td class="n">{yearly}</td></tr>
+        <tr><th scope="row">不限时流量包</th><td>一次购买，用完为止，不过期</td><td>用量小且不规律；或作备用</td><td class="n">{packs}</td></tr>
+        <tr><th scope="row">独享 / 定制线路</th><td>独立带宽、专属 IP，按月计费，价格高</td><td>有固定 IP 需求的商用场景</td><td class="n">{custom}</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>关于“不限时”和“永久”</h3>
+  <p>“不限时”指流量没有到期日，并不代表服务会永久存在。它依赖服务商持续运营；资料里也有流量包附带“有效期 365 天”这类条件的例子。购买大额流量包与年付有同样的风险，见<a href="/zhishi/yuefu-haishi-nianfu/">月付还是年付</a>。</p>
+
+  <h2 id="buxian">“不限速”“不限设备”的真实含义</h2>
+  <ul>
+    <li><strong>不限速：</strong>指服务商不对你的账户做人为的速度上限。实际速度仍然受节点带宽、同时在线人数和线路状况限制。它是“不设限”，不是“保证快”。</li>
+    <li><strong>不限设备：</strong>指不限制同时在线的设备数量。资料中 {unlimitedDev} 家标称不限设备数。但所有设备<strong>共用同一份流量</strong>，设备越多消耗越快。</li>
+    <li><strong>晚高峰不降速：</strong>是服务商的自我描述，无法从套餐页验证，需要自己在晚上 8–11 点测试。</li>
+  </ul>
+  <div class="note warn">
+    <strong>不限设备 ≠ 可以分享</strong>
+    <p>把账号或订阅链接分享给他人，通常违反服务条款，可能导致账号被封；流量也会被迅速耗尽。订阅链接的安全问题见<a href="/zhishi/dingyue-lianjie-anquan/">这篇须知</a>。</p>
+  </div>
+
+  <h2 id="xijie">容易忽略的细节</h2>
+  <ul>
+    <li><strong>上传也计费。</strong>多数服务按上下行合计。</li>
+    <li><strong>升级补差价。</strong>中途升级套餐通常按剩余时间折算差价，规则各家不同；降级往往不支持或不退差价。</li>
+    <li><strong>重置日不是自然月。</strong>按购买日起算的居多。</li>
+    <li><strong>叠加规则。</strong>同时持有周期套餐和流量包时，先扣哪一个由服务商决定，购买前可以问清。</li>
+    <li><strong>限时套餐。</strong>标注“限时”“限量”“活动”的档位，续费时可能不再提供同样的价格。本站在计算入门价时已排除这类档位。</li>
+  </ul>
+
+  <h2 id="jianyi">读套餐页的顺序</h2>
+  <ol>
+    <li>看流量和价格，算出每 GB 单价；</li>
+    <li>看倍率是不是 1x，是否所有节点、所有档位都适用；</li>
+    <li>看重置规则和有无重置包；</li>
+    <li>看退款和升级条款；</li>
+    <li>先买月付，一个月后对照面板的实际用量再调整。</li>
+  </ol>
+  <p>完整的选择流程见<a href="/zhishi/wangluo-daili-zenme-xuan/">五步筛选法</a>。</p>
+</Article>

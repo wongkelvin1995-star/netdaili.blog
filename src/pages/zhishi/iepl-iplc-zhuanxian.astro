@@ -1,0 +1,96 @@
+---
+import Article from '../../layouts/Article.astro';
+import { brands } from '../../lib/brands';
+const t = (b: (typeof brands)[number], x: string) => b.line.tags.includes(x);
+const onlyIEPL = brands.filter((b) => t(b, 'IEPL') && !t(b, 'IPLC')).length;
+const onlyIPLC = brands.filter((b) => t(b, 'IPLC') && !t(b, 'IEPL')).length;
+const both = brands.filter((b) => t(b, 'IPLC') && t(b, 'IEPL')).length;
+const neither = brands.filter((b) => !t(b, 'IPLC') && !t(b, 'IEPL')).length;
+const bgp = brands.filter((b) => t(b, 'BGP')).length;
+const points = [
+  'IPLC 和 IEPL 都是运营商出售的国际专线：两点之间的专用电路，流量不经过公共互联网的国际出口。',
+  '两者的主要差别在接口与承载技术（传统电路 vs 以太网），对使用者来说体验接近。',
+  '专线的优势是稳定、晚高峰受公网拥塞影响小；它不等于带宽大，也不等于一定快。',
+  '套餐页和节点名称里的“IEPL / IPLC”是服务商标称，普通用户难以独立核验。',
+];
+const faq = [
+  { q: 'IEPL 和 IPLC 哪个更好？', a: '对使用者来说差别很小。两者都是不经过公共互联网的专用电路，稳定性都明显好于公网线路。实际体验更多取决于服务商购买了多少带宽、多少用户在共享，以及入口和出口两端的质量，而不是专线叫哪个名字。' },
+  { q: '专线机场一定比非专线的快吗？', a: '不一定。专线的强项是稳定和低抖动，晚高峰不容易恶化；但专线带宽昂贵，如果服务商带宽买得少而用户多，速度同样会受限。凌晨等公网空闲时段，一条好的公网优化线路可能和专线没有可感知的差别。' },
+  { q: '怎么验证节点是不是真的专线？', a: '很难完全验证。可以观察的间接迹象有：不同时段（尤其晚高峰）延迟是否稳定、丢包是否很低、路由追踪中是否看不到公网国际出口的跳点。但这些都不是确凿证据，所以本站把线路类型一律标注为“品牌标称”。' },
+  { q: 'BGP 是专线吗？', a: '不是。BGP 是一种路由协议，在这个语境里指入口服务器同时接入多家运营商，让电信、联通、移动用户都能就近、顺畅地连到入口。它解决的是“国内这一段”的问题，常与专线搭配使用，写作“BGP + IEPL”。' },
+];
+---
+<Article slug="iepl-iplc-zhuanxian" points={points} faq={faq} related={['daili-xieyi-duibi', 'yanchi-daikuan-doudong', 'liuge-shiduan-yanchi', 'wangluo-daili-zenme-xuan']}>
+  <h2 id="dingyi">两个缩写的含义</h2>
+  <div class="define">
+    <p><strong>IPLC</strong>（International Private Leased Circuit，国际专用租用电路）和 <strong>IEPL</strong>（International Ethernet Private Line，国际以太网专线）都是电信运营商面向企业出售的<strong>国际专线</strong>产品：在境内外两个地点之间提供一条专用的、带宽固定的点到点电路。</p>
+  </div>
+  <p>它们原本的客户是跨国公司——把上海办公室和香港机房连成一个内部网络，数据在运营商的专用传输网里走，不进入公共互联网。代理服务商把这类电路用在“境内入口服务器”和“境外出口服务器”之间，于是有了“专线机场”的说法。</p>
+
+  <h2 id="qubie">IPLC 和 IEPL 的区别</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">对比项</th><th scope="col">IPLC</th><th scope="col">IEPL</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">全称</th><td>International Private Leased Circuit</td><td>International Ethernet Private Line</td></tr>
+        <tr><th scope="row">交付接口</th><td>传统电路接口（时分复用）</td><td>以太网接口</td></tr>
+        <tr><th scope="row">带宽调整</th><td>按固定等级，调整较不灵活</td><td>相对灵活，便于按需扩容</td></tr>
+        <tr><th scope="row">是否经过公网</th><td>否</td><td>否</td></tr>
+        <tr><th scope="row">对使用者的体感</th><td colspan="2">接近：延迟稳定、抖动小、受晚高峰公网拥塞影响小</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>简单说，IPLC 是老一代的叫法和技术，IEPL 是以太网时代的产品形态。对最终使用者，两者属于同一档次，不必纠结哪一个“更高级”。</p>
+
+  <h2 id="zhuan">专线到底“专”在哪一段</h2>
+  <p>一次经过专线节点的访问，路径大致分三段：</p>
+  <ol class="steps">
+    <li><strong>你 → 境内入口。</strong>走的是你家宽带的普通国内网络。入口服务器若同时接入多家运营商（常写作“BGP”或“三网优化”），这一段会比较顺。</li>
+    <li><strong>境内入口 → 境外出口。</strong>这一段才是专线。数据在专用电路里跨境，不经过公共互联网的国际出口，因此不受出口处拥塞的影响。</li>
+    <li><strong>境外出口 → 目标网站。</strong>走的是出口所在地的普通互联网。</li>
+  </ol>
+  <p>所以“专线”只保证了中间最容易拥堵的那一段。入口一侧的本地网络质量、出口一侧到目标网站的线路、以及出口 IP 的属性，都不在专线的保证范围内。</p>
+
+  <h2 id="duibi">和公网线路的对比</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">线路类型</th><th scope="col">跨境一段怎么走</th><th scope="col">特点</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">直连</th><td>从你的宽带直接经公网国际出口到境外服务器</td><td>成本最低；晚高峰最容易丢包、延迟升高</td></tr>
+        <tr><th scope="row">公网中转</th><td>先到境内中转服务器，再经运营商的优质公网线路出境</td><td>比直连稳定，仍受公网出口拥塞影响</td></tr>
+        <tr><th scope="row">IEPL / IPLC 专线</th><td>入口与出口之间走专用电路</td><td>稳定性最好；带宽单价高，服务商可能控制带宽</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>专线贵在带宽。同样的预算，公网线路能买到的带宽远多于专线，所以“专线 = 稳”，但“专线 ≠ 带宽大”。判断速度需要看带宽类的测试而不是延迟，区别见<a href="/zhishi/yanchi-daikuan-doudong/">延迟、带宽、抖动与丢包</a>。</p>
+
+  <h2 id="shuju">34 家服务资料里的线路标称</h2>
+  <p>在本站<a href="/fuwu/">服务档案</a>里，线路类型字段的分布如下（按品牌资料中出现的字样统计）：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">标称</th><th scope="col" class="n">服务数</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">只提到 IEPL</th><td class="n">{onlyIEPL}</td></tr>
+        <tr><th scope="row">只提到 IPLC</th><td class="n">{onlyIPLC}</td></tr>
+        <tr><th scope="row">IEPL 与 IPLC 都提到</th><td class="n">{both}</td></tr>
+        <tr><th scope="row">两者都未提到</th><td class="n">{neither}</td></tr>
+        <tr><th scope="row">另提到 BGP</th><td class="n">{bgp}</td></tr>
+      </tbody>
+      <caption>资料日期 2026-12-09。“都提到”多为不同套餐使用不同线路，例如周期套餐为 IEPL、年付小包为 IPLC。</caption>
+    </table>
+  </div>
+  <p>几乎每一家都标称使用专线。这恰恰说明：<strong>“是不是专线”已经不能用来区分服务</strong>，真正的差别在带宽投入和运营质量上，而这些无法从套餐页读出来。</p>
+
+  <h2 id="hebian">为什么我们写“品牌标称”</h2>
+  <div class="note warn">
+    <strong>节点名称里的“IEPL”不是证据</strong>
+    <p>节点叫什么名字由服务商自己决定。本站收到的测试截图中，有的节点名称带有 IEPL 字样，但我们没有条件核验其真实线路，因此在档案页统一写作“线路（标称）· 未经本站独立核验”。</p>
+  </div>
+  <p>作为使用者，比较务实的做法是不去验证“它是不是专线”，而是验证“它对我是否稳定”：</p>
+  <ul>
+    <li>在晚上 8 点到 11 点和凌晨各测几次，看延迟和速度的差距有多大；</li>
+    <li>连续使用几天，留意是否频繁断线或突然变慢；</li>
+    <li>先买月付，不满意就不续费。</li>
+  </ul>
+  <p>本站收录的<a href="/shice/">六个时段延迟样本</a>可以作为“样本长什么样”的参考，解读见<a href="/zhishi/liuge-shiduan-yanchi/">这篇文章</a>。</p>
+</Article>

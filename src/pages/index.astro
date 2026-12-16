@@ -1,0 +1,231 @@
+---
+import Base from '../layouts/Base.astro';
+import ProxyDiagram from '../components/ProxyDiagram.astro';
+import BrandCard from '../components/BrandCard.astro';
+import Faq from '../components/Faq.astro';
+import { SITE, EVIDENCE } from '../data/site';
+import { ARTICLES } from '../data/articles';
+import { brands, sortByEntry, latencyTest, yuan } from '../lib/brands';
+
+const owner = sortByEntry(brands.filter((b) => b.evidence === 'owner'));
+const count = { owner: owner.length, brand: brands.filter((b) => b.evidence === 'brand').length, none: brands.filter((b) => b.evidence === 'none').length };
+const samples = brands.map((b) => ({ b, t: latencyTest(b) })).filter((x) => x.t?.slot).sort((x, y) => x.t!.slot!.localeCompare(y.t!.slot!));
+const prices = brands.map((b) => b.metrics.entry!.price);
+const le20 = prices.filter((p) => p <= 20).length;
+const pick = (slugs: string[]) => slugs.map((s) => ARTICLES.find((a) => a.slug === s)!);
+const starters = pick(['wangluo-daili-shi-shenme', 'daili-vpn-jichang-qubie', 'wangluo-daili-shezhi', 'guanbi-wangluo-daili', 'daili-fuwuqi-chuxian-wenti', 'wangluo-daili-zenme-xuan']);
+const more = ARTICLES.filter((a) => !starters.includes(a)).slice(0, 6);
+
+const title = '网络代理：原理、设置方法与 34 家代理服务资料档案';
+const description = '网络代理是什么、怎么设置、怎么关闭、报错怎么排查——用大白话和步骤图讲清楚；另整理 34 家代理服务（机场）的套餐价格、每 GB 单价、线路节点与带来源标注的测试记录，不编排名。';
+
+const faq = [
+  { q: '网络代理是什么意思？', a: '网络代理（Proxy）是位于你的设备和目标网站之间的一台中转服务器。开启后，你的请求先发给代理服务器，由它代为访问目标网站，再把结果传回给你；目标网站看到的是代理服务器的 IP，而不是你的真实 IP。' },
+  { q: '网络代理和 VPN 有什么区别？', a: '代理通常只转发设置了代理的应用（比如浏览器）的流量，是否加密取决于所用协议；VPN 会在系统层建立加密隧道，默认接管整台设备的流量。现在很多代理客户端提供 TUN 模式，也能接管全部流量，两者的界线在使用体验上已经变得模糊。' },
+  { q: '网络代理怎么设置？', a: 'Windows：设置 → 网络和 Internet → 代理 → 手动设置代理，填入地址和端口。macOS：系统设置 → 网络 → 选中当前网络 → 详细信息 → 代理。iPhone：设置 → 无线局域网 → 点已连接网络旁的 ⓘ → 配置代理。安卓：设置 → WLAN → 修改网络 → 高级选项 → 代理。使用代理客户端时一般由客户端自动设置，不需要手动填写。' },
+  { q: '怎么关闭网络代理？', a: '先在代理客户端里关闭“系统代理”和“TUN 模式”再退出；然后到系统的代理设置页确认“使用代理服务器”已关闭、“自动检测设置”保持默认。如果命令行工具仍走代理，再检查 HTTP_PROXY、HTTPS_PROXY 等环境变量。' },
+  { q: '提示“代理服务器出现问题，或者地址有误”怎么办？', a: '最常见的原因是代理软件已经退出，但系统代理仍指向 127.0.0.1 的某个端口。到系统代理设置里关闭“使用代理服务器”即可恢复；如果需要继续用代理，则重新打开客户端并确认端口与系统设置一致。' },
+  { q: '“机场”和网络代理是什么关系？', a: '“机场”是中文网络社区对“出售代理节点订阅的服务商”的俗称。它卖的是一组代理服务器的使用权，你通过客户端和订阅信息连接这些服务器。网络代理是技术，机场是提供这项技术服务的商家之一。' },
+  { q: '本站为什么没有“最佳机场排名”？', a: '排名需要事先公布评价标准并具备可比较的证据。本站现有的测试记录来自不同时间、不同网络环境，且 34 家里有 18 家没有任何测试数据，不具备排名的条件。所以我们只提供可核对的资料、算术指标和标明来源的测试记录。' },
+  { q: '本站和这些服务有商业关系吗？', a: '有。服务档案里的官网链接是推广链接，读者通过链接购买时本站可能获得佣金；部分资料和测试记录由站长与品牌方提供。我们在每个档案页和页脚都做了披露，并逐条标注测试记录的来源。' },
+];
+const jsonld = [
+  { '@type': 'WebSite', '@id': SITE.url + '/#website', name: SITE.name, alternateName: [SITE.enName, SITE.domain], url: SITE.url + '/', inLanguage: 'zh-CN', description: SITE.description, publisher: { '@id': SITE.url + '/#org' } },
+  { '@type': 'Organization', '@id': SITE.url + '/#org', name: SITE.name, alternateName: SITE.enName, url: SITE.url + '/', logo: { '@type': 'ImageObject', url: SITE.url + '/logo.png' }, description: SITE.author.bio },
+  { '@type': 'FAQPage', mainEntity: faq.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+];
+---
+<Base title={title} description={description} path="/" fullTitle jsonld={jsonld}>
+  <section class="hero">
+    <div class="wrap hero-in">
+      <div>
+        <span class="eyebrow">网络代理 · NETDAILI.BLOG</span>
+        <h1><span class="nb"><em>网络代理</em>：</span><span class="nb">从原理、设置</span><span class="nb">到服务选择，</span><span class="nb">一站讲清</span></h1>
+        <p class="lede">先弄懂网络代理是什么、怎么设置和关闭、报错怎么排查；需要选服务时，再看 {brands.length} 家代理服务的价格资料和标明来源的测试记录。我们不编排名，不替你下结论。</p>
+        <div class="cta">
+          <a class="btn" href="/zhishi/wangluo-daili-shi-shenme/">先看：网络代理是什么</a>
+          <a class="btn ghost" href="/zhishi/wangluo-daili-shezhi/">设置教程</a>
+          <a class="btn ghost" href="/fuwu/">查服务档案</a>
+        </div>
+        <ul class="proof">
+          <li>{ARTICLES.length} 篇原创讲解</li>
+          <li>{brands.length} 家服务档案</li>
+          <li>{samples.length} 个时段延迟样本</li>
+          <li>测试来源逐条标注</li>
+          <li>推广关系公开</li>
+        </ul>
+      </div>
+      <ProxyDiagram />
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-what">
+    <div class="wrap">
+      <div class="sec-hd">
+        <span class="eyebrow">一分钟看懂</span>
+        <h2 id="h-what">网络代理是什么</h2>
+      </div>
+      <div class="define">
+        <p><strong>网络代理（Proxy）</strong>是位于你的设备与目标网站之间的中转服务器：你的请求先交给它，由它代你访问目标网站，再把结果传回来。对目标网站来说，访问者是代理服务器，而不是你。</p>
+      </div>
+      <div class="grid g3">
+        <div class="card"><span class="k">它能做什么</span><h3>换一个网络出口</h3><p>改变请求的出口位置和 IP，用于跨地区访问、网络测试、企业统一出口与访问控制，也可以做缓存加速。</p></div>
+        <div class="card"><span class="k">它不能做什么</span><h3>不等于匿名和安全</h3><p>代理不会隐藏你主动登录的账号、Cookie 和浏览器指纹；是否加密取决于协议；代理的运营者能看到你的连接信息。</p></div>
+        <div class="card"><span class="k">常见形态</span><h3>系统设置或客户端</h3><p>可以在系统里手动填“地址 + 端口”，也可以用代理客户端自动接管。后者通常配合订阅信息使用，俗称“机场”。</p></div>
+      </div>
+      <p style="margin-top:18px"><a href="/zhishi/wangluo-daili-shi-shenme/">完整讲解：网络代理是什么——工作原理、常见类型与用途 →</a></p>
+    </div>
+  </section>
+
+  <section class="sec alt" aria-labelledby="h-route">
+    <div class="wrap">
+      <div class="sec-hd">
+        <span class="eyebrow">按问题找答案</span>
+        <h2 id="h-route">你现在想解决什么？</h2>
+        <p class="lede">六个最常见的问题，各有一篇写清楚步骤的文章。</p>
+      </div>
+      <div class="grid g3">
+        {starters.map((a) => (
+          <a class="card" href={`/zhishi/${a.slug}/`}>
+            <span class="k">{a.category}</span>
+            <h3>{a.h1}</h3>
+            <p class="small muted">{a.lead}</p>
+            <span class="more">阅读全文 →</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-cmp">
+    <div class="wrap">
+      <div class="sec-hd">
+        <span class="eyebrow">概念对照</span>
+        <h2 id="h-cmp">网络代理、VPN 与“机场”的区别</h2>
+        <p class="lede">三个词经常被混着用，其实说的是三件事：一种技术、另一种技术、一类商家。</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">对比项</th><th scope="col">网络代理</th><th scope="col">VPN</th><th scope="col">机场</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">它是什么</th><td>转发请求的中间服务器</td><td>系统层的加密隧道</td><td>出售代理节点订阅的服务商</td></tr>
+            <tr><th scope="row">接管范围</th><td>设置了代理的应用；开 TUN 模式后可接管全部</td><td>默认整台设备</td><td>取决于所用客户端的模式</td></tr>
+            <tr><th scope="row">是否加密</th><td>取决于协议（HTTP 明文，Shadowsocks、VLESS+TLS 等加密）</td><td>是</td><td>取决于节点所用协议</td></tr>
+            <tr><th scope="row">典型配置</th><td>地址 + 端口，或客户端 + 订阅</td><td>VPN 客户端或系统 VPN 配置</td><td>官方客户端登录，或导入订阅链接</td></tr>
+            <tr><th scope="row">常见计费</th><td>按 IP、按流量或自建</td><td>按月 / 年订阅，通常不限流量</td><td>按月流量档位订阅</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><a href="/zhishi/daili-vpn-jichang-qubie/">详细对比：网络代理、VPN 与“机场”的区别 →</a></p>
+    </div>
+  </section>
+
+  <section class="sec alt" aria-labelledby="h-set">
+    <div class="wrap">
+      <div class="sec-hd">
+        <span class="eyebrow">设置速查</span>
+        <h2 id="h-set">网络代理在哪里设置和关闭</h2>
+        <p class="lede">四个系统的入口都在“网络”相关设置里。关闭时走同一个入口，把开关关掉即可。</p>
+      </div>
+      <div class="grid g2">
+        <div class="card"><h3>Windows 11 / 10</h3><p class="path"><span>设置</span><span>网络和 Internet</span><span>代理</span><span>手动设置代理</span></p><p class="small muted" style="margin-top:10px">快捷方式：按 Win 键搜索“代理”，直接进入“更改代理设置”。</p></div>
+        <div class="card"><h3>macOS</h3><p class="path"><span>系统设置</span><span>网络</span><span>当前网络</span><span>详细信息</span><span>代理</span></p><p class="small muted" style="margin-top:10px">勾选对应协议（网页代理 HTTP / 安全网页代理 HTTPS / SOCKS 代理）后填写。</p></div>
+        <div class="card"><h3>iPhone / iPad</h3><p class="path"><span>设置</span><span>无线局域网</span><span>已连接网络 ⓘ</span><span>配置代理</span></p><p class="small muted" style="margin-top:10px">只对当前这个 Wi-Fi 生效；蜂窝网络没有手动代理入口。</p></div>
+        <div class="card"><h3>安卓</h3><p class="path"><span>设置</span><span>WLAN</span><span>当前网络</span><span>修改 / 高级</span><span>代理</span></p><p class="small muted" style="margin-top:10px">不同品牌菜单名称略有差别，入口都在已连接 Wi-Fi 的详情页里。</p></div>
+      </div>
+      <div class="cta" style="margin-bottom:0">
+        <a class="btn" href="/zhishi/wangluo-daili-shezhi/">完整设置步骤</a>
+        <a class="btn ghost" href="/zhishi/guanbi-wangluo-daili/">怎么关闭网络代理</a>
+        <a class="btn ghost" href="/zhishi/daili-fuwuqi-chuxian-wenti/">“代理服务器出现问题”排查</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-arch">
+    <div class="wrap">
+      <div class="sec-hd">
+        <span class="eyebrow">服务档案 · 资料日期 {SITE.dataDate}</span>
+        <h2 id="h-arch">{brands.length} 家代理服务资料档案</h2>
+        <p class="lede">每家一份档案：套餐价格表、每 GB 单价、线路与协议、客户端、退款说明，以及带来源标注的测试记录。入门月付不超过 ¥20 的有 {le20} 家，区间为 {yuan(Math.min(...prices))}–{yuan(Math.max(...prices))}。</p>
+      </div>
+      <div class="grid g3" style="margin-bottom:22px">
+        <div class="card"><span class="tag ev-owner">{EVIDENCE.owner.label}</span><h3 class="num" style="font-size:1.6rem;margin:.4em 0 .1em">{count.owner} 家</h3><p class="small muted">{EVIDENCE.owner.desc}</p></div>
+        <div class="card"><span class="tag ev-brand">{EVIDENCE.brand.label}</span><h3 class="num" style="font-size:1.6rem;margin:.4em 0 .1em">{count.brand} 家</h3><p class="small muted">{EVIDENCE.brand.desc}</p></div>
+        <div class="card"><span class="tag ev-none">{EVIDENCE.none.label}</span><h3 class="num" style="font-size:1.6rem;margin:.4em 0 .1em">{count.none} 家</h3><p class="small muted">{EVIDENCE.none.desc}</p></div>
+      </div>
+      <h3>有站长测试记录的 {count.owner} 家</h3>
+      <p class="small muted">筛选条件：证据等级为“站长记录”。顺序按入门月付从低到高，不代表推荐名次；其余 {brands.length - count.owner} 家见完整档案列表。</p>
+      <ul class="blist">
+        {owner.map((b) => <li><BrandCard b={b} h="h4" /></li>)}
+      </ul>
+      <div class="cta" style="margin-bottom:0">
+        <a class="btn" href="/fuwu/">浏览全部 {brands.length} 家档案</a>
+        <a class="btn ghost" href="/jiage/">套餐价格对照表</a>
+        <a class="btn ghost" href="/zhishi/wangluo-daili-zenme-xuan/">不看排名怎么选</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec alt" aria-labelledby="h-test">
+    <div class="wrap">
+      <div class="sec-hd">
+        <span class="eyebrow">实测样本 · 站长记录</span>
+        <h2 id="h-test">六个时段的节点延迟样本</h2>
+        <p class="lede">从凌晨 1 点到晚上 8 点，六份样本分属六家服务。它们记录的是“当时发生了什么”，时段和网络环境各不相同，不能排成名次。</p>
+      </div>
+      <ul class="slots">
+        {samples.map(({ b, t }) => (
+          <li>
+            <a class="slot" href={`/shice/#${b.slug}`}>
+              <span class="t">{t!.slot}</span>
+              <div class="b">{b.name}</div>
+              <div class="d">{t!.summary!.responded}/{t!.summary!.nodes} 有响应 · 平均 {t!.summary!.avg} ms</div>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="small muted">平均值只统计有读数的节点；读数是客户端显示的节点延迟，不是下载速度。<a href="/shice/">查看六份样本的分地区数据 →</a></p>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="h-method">
+    <div class="wrap">
+      <div class="sec-hd">
+        <span class="eyebrow">编辑原则</span>
+        <h2 id="h-method">我们怎么处理资料和证据</h2>
+      </div>
+      <div class="grid g4">
+        <div class="card"><h3>来源写在明处</h3><p class="small">每条测试记录标注“站长记录”或“品牌方记录”，品牌自测不会被写成编辑亲测。</p></div>
+        <div class="card"><h3>没有证据就不写</h3><p class="small">没有测试记录的 {count.none} 家只发布资料档案，不给速度评价、评分和稳定性标签。</p></div>
+        <div class="card"><h3>只算能算的</h3><p class="small">每 GB 单价、年付折算是算术；“最快”“最稳”不是。前者我们算，后者我们不说。</p></div>
+        <div class="card"><h3>利益关系公开</h3><p class="small">官网链接是推广链接并明确标注；资料注明日期，缺失字段写“未收录”，不做推断。</p></div>
+      </div>
+      <p style="margin-top:18px"><a href="/fangfa/">资料与证据方法全文 →</a>　<a href="/shengming/">商业关系与免责声明 →</a></p>
+    </div>
+  </section>
+
+  <section class="sec alt" aria-labelledby="h-more">
+    <div class="wrap">
+      <div class="sec-hd">
+        <span class="eyebrow">继续阅读</span>
+        <h2 id="h-more">协议、线路与价格的进阶讲解</h2>
+      </div>
+      <div class="grid g3">
+        {more.map((a) => (
+          <a class="card" href={`/zhishi/${a.slug}/`}>
+            <span class="k">{a.category}</span>
+            <h3>{a.h1}</h3>
+            <p class="small muted">{a.lead}</p>
+          </a>
+        ))}
+      </div>
+      <p style="margin-top:18px"><a href="/zhishi/">全部 {ARTICLES.length} 篇文章 →</a></p>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap" style="max-width:820px">
+      <Faq items={faq} title="网络代理常见问题" />
+    </div>
+  </section>
+</Base>

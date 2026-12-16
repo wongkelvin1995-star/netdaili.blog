@@ -1,0 +1,107 @@
+---
+import Article from '../../layouts/Article.astro';
+import { brands, yuan, perGb } from '../../lib/brands';
+const n = brands.length;
+const prices = brands.map((b) => b.metrics.entry!.price);
+const pgs = brands.map((b) => b.metrics.entry!.perGb);
+const ev = (k: string) => brands.filter((b) => b.evidence === k).length;
+const refundMissing = brands.filter((b) => !b.support['退款']).length;
+const refundNo = brands.filter((b) => /不支持|不接受|不提供/.test(b.support['退款'] ?? '')).length;
+const trialMissing = brands.filter((b) => !b.support['试用']).length;
+const payMissing = brands.filter((b) => !b.support['付款方式']).length;
+const protoMissing = brands.filter((b) => !b.line.protocol).length;
+const onlyMonthly = brands.filter((b) => b.metrics.cyclesOffered.length <= 1).length;
+const points = [
+  '先估算自己每月用多少流量，再去看套餐，而不是先看哪家“排名高”。',
+  '用每 GB 单价比较价格，但要按“实际用得完的量”来算。',
+  '线路、协议、客户端是兼容性问题；退款、试用、付款方式是风险问题，两者都要在付款前确认。',
+  '没有任何资料能替代自测：先买最小月付档，在自己常用的时段用几天。',
+];
+const faq = [
+  { q: '有没有直接推荐的网络代理服务？', a: '本站不提供排名或“首选”。原因是现有测试记录来自不同时间和环境，且超过一半的服务没有任何测试数据，不具备排名条件。我们提供的是筛选方法和可核对的资料，你可以按自己的用量和预算在服务档案里缩小范围，再用月付自行验证。' },
+  { q: '新手第一次买，选多大的套餐？', a: '选该服务最小的月付档。34 家资料里入门档每月流量在几十到两百 GB 之间，对网页浏览、AI 工具和每天一两小时的 1080p 视频通常够用。不够再升级，比一开始买大档更划算。' },
+  { q: '便宜的和贵的差别在哪里？', a: '从资料上能看到的差别是每月流量、节点数量、是否有专线标称和付款周期；看不到的差别是带宽投入、晚高峰的拥挤程度和客服质量，这些只能靠使用来验证。价格低不必然差，价格高也不必然好。' },
+  { q: '可以同时买两家作为备用吗？', a: '可以。常见做法是一家作为主力，另一家买年付小包或不限时流量包作为备用，这样主力出现故障时不至于完全中断。备用的那一家用量很小，成本不高。' },
+];
+---
+<Article slug="wangluo-daili-zenme-xuan" points={points} faq={faq} related={['liuliang-chengben', 'yuefu-haishi-nianfu', 'liuge-shiduan-yanchi', 'dingyue-lianjie-anquan']}>
+  <h2 id="weishenme">为什么不直接给一个排名</h2>
+  <p>搜索“网络代理推荐”，能找到很多“十大排行”。排名读起来省事，但它要成立需要两个前提：评价标准事先公布，各家在相同条件下被测试过。本站手里的资料并不满足：{n} 家服务里，有站长测试记录的 {ev('owner')} 家，只有品牌方自测记录的 {ev('brand')} 家，没有任何测试记录的 {ev('none')} 家；即便是有记录的，测试时间和网络环境也各不相同。</p>
+  <p>所以这篇文章换一个思路：把“哪家最好”拆成五个你自己可以核对的问题。每一步都对应<a href="/fuwu/">服务档案</a>里的字段。</p>
+
+  <h2 id="buzhou1">第一步：估算每月用多少流量</h2>
+  <p>代理服务按月流量分档，买多了浪费，买少了要补。先按用途粗估：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">用途</th><th scope="col">大致流量</th><th scope="col">每天 1 小时，一个月约</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">网页浏览、文字类 AI 工具</th><td>每小时几十到一两百 MB</td><td class="n">2–5 GB</td></tr>
+        <tr><th scope="row">音乐、播客</th><td>每小时约 50–150 MB</td><td class="n">2–5 GB</td></tr>
+        <tr><th scope="row">720p 视频</th><td>每小时约 1 GB</td><td class="n">约 30 GB</td></tr>
+        <tr><th scope="row">1080p 视频</th><td>每小时约 2–3 GB</td><td class="n">60–90 GB</td></tr>
+        <tr><th scope="row">4K 视频</th><td>每小时约 7 GB 以上</td><td class="n">200 GB 以上</td></tr>
+        <tr><th scope="row">大文件下载、系统更新</th><td>按文件大小计</td><td class="n">视情况</td></tr>
+      </tbody>
+      <caption>数值为常见范围的粗略估计，实际取决于平台和码率。多台设备、多人共用时相加。</caption>
+    </table>
+  </div>
+  <p>得到一个数字后再留出三成余量。如果算出来每月不到 50 GB，年付小包或入门档就够；超过 300 GB，才需要看大流量档。</p>
+
+  <h2 id="buzhou2">第二步：用每 GB 单价比较价格</h2>
+  <p>在资料中，{n} 家的入门月付从 {yuan(Math.min(...prices))} 到 {yuan(Math.max(...prices))} 不等，入门档每 GB 单价从 {perGb(Math.min(...pgs))} 到 {perGb(Math.max(...pgs))}。直接比月付价会被流量差异误导，换算成每 GB 才可比：</p>
+  <div class="define"><p>每 GB 单价 = 月付价 ÷ 每月流量（GB）</p></div>
+  <p>但有一个重要修正：<strong>分母应该是你实际用得完的量</strong>。¥100 买 700 GB，标称每 GB ¥0.14；如果你只用 100 GB，真实成本是每 GB ¥1。完整的算法、分布和误区见<a href="/zhishi/liuliang-chengben/">每 GB 多少钱</a>，逐家数字见<a href="/jiage/">价格对照表</a>（内含计算器）。</p>
+
+  <h2 id="buzhou3">第三步：确认线路、协议和客户端</h2>
+  <p>这一步解决的是“能不能用、好不好用”：</p>
+  <ul>
+    <li><strong>节点地区：</strong>你需要的出口地区有没有。多数服务覆盖香港、台湾、日本、新加坡、美国；需要欧洲、东南亚其他地区的要专门确认。</li>
+    <li><strong>线路标称：</strong>几乎每家都标称 IEPL 或 IPLC 专线，这个字段区分度有限，含义见<a href="/zhishi/iepl-iplc-zhuanxian/">专线说明</a>。</li>
+    <li><strong>协议：</strong>资料里有 {protoMissing} 家没有收录协议字段。打算用第三方客户端的话，购买前向客服确认协议和订阅格式，见<a href="/zhishi/daili-xieyi-duibi/">协议对比</a>。</li>
+    <li><strong>客户端：</strong>是只能用官方客户端，还是可以申请订阅链接导入 Clash 等第三方客户端？申请是否有门槛？这类政策会变，以官方最新说明为准。</li>
+    <li><strong>倍率：</strong>是否全节点 1x。倍率高于 1 的节点会更快地消耗流量，见<a href="/zhishi/beilv-liuliang-guize/">计费规则说明</a>。</li>
+  </ul>
+
+  <h2 id="buzhou4">第四步：付款前看清四项条款</h2>
+  <p>这一步解决的是“出了问题怎么办”。资料的收录情况本身就说明问题：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">条款</th><th scope="col">{n} 家资料中的情况</th><th scope="col">建议</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">退款</th><td>{refundMissing} 家未收录退款政策；{refundNo} 家明确写了不支持退款；其余多为“联系客服，按订单处理”</td><td>把“不能退款”当作默认情况来做决定</td></tr>
+        <tr><th scope="row">试用</th><td>{trialMissing} 家未收录；有记录的大多写明无免费试用</td><td>用最小月付档充当试用</td></tr>
+        <tr><th scope="row">付款方式</th><td>{payMissing} 家未收录</td><td>以结算页实际可选的方式为准</td></tr>
+        <tr><th scope="row">付款周期</th><td>{onlyMonthly} 家的资料只收录了月付价</td><td>先月付；长周期的算法见<a href="/zhishi/yuefu-haishi-nianfu/">月付还是年付</a></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>字段“未收录”不等于“没有”，只是说明现有资料里查不到，需要你在购买前自己问清楚。客服的响应速度，本身也是一次有效的考察。</p>
+
+  <h2 id="buzhou5">第五步：看证据，然后自测</h2>
+  <p>先看档案页的证据等级：</p>
+  <ul>
+    <li><strong>站长记录：</strong>可以看到当次的节点数、响应情况和延迟。它是单次样本，读法见<a href="/zhishi/liuge-shiduan-yanchi/">六个时段样本解读</a>。</li>
+    <li><strong>品牌方记录：</strong>品牌自己测的，通常在高带宽线路上进行，数字好看是正常的，参考价值有限。</li>
+    <li><strong>待实测：</strong>只有资料。这不说明服务不好，只说明没有可看的数据。</li>
+  </ul>
+  <p>然后自测。买入最小月付档之后：</p>
+  <ol class="steps">
+    <li>在<strong>晚上 8 点到 11 点</strong>使用，这是线路最拥挤的时段；</li>
+    <li>做你真正要做的事：打开常用的网站、工具，播放想看的视频；</li>
+    <li>连续用<strong>三到七天</strong>，留意是否有突然断线或明显变慢；</li>
+    <li>试一次客服：问一个具体问题，看多久回复、回答是否切题；</li>
+    <li>满意再考虑续费或更长周期。</li>
+  </ol>
+
+  <h2 id="hongqi">几个值得警惕的信号</h2>
+  <ul>
+    <li>只卖长周期套餐，不提供月付；</li>
+    <li>折扣只在“马上付年费”时才有，并不断催促；</li>
+    <li>没有工单或客服渠道，或售前问题长时间无人回复；</li>
+    <li>通过第三方店铺、网盘或群聊出售账号和订阅链接——这些都不是官方渠道，见<a href="/zhishi/dingyue-lianjie-anquan/">订阅链接安全须知</a>；</li>
+    <li>承诺“永久”“无限流量不限速”却给不出任何条款说明。</li>
+  </ul>
+
+  <h2 id="rukou">从哪里开始</h2>
+  <p>打开<a href="/fuwu/">服务档案</a>，用页面上方的筛选器按“入门月付上限”“线路”“证据等级”缩小范围，再点进两三家的档案页对照套餐表和条款。别忘了本站与这些服务存在推广关系，详见<a href="/shengming/">商业关系披露</a>——这也是我们只给方法和资料、不给结论的原因之一。</p>
+</Article>

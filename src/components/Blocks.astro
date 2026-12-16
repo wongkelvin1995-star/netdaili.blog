@@ -1,0 +1,45 @@
+---
+// 渲染从资料库解析出的通用块（段落 / 列表 / 表格）。
+import type { Block } from '../lib/brands';
+interface Props { blocks: Block[]; skipKeys?: string[] }
+const { blocks, skipKeys = [] } = Astro.props;
+const keep = (k?: string) => !k || !skipKeys.some((s) => k.includes(s));
+---
+{blocks.map((b) => {
+  if (b.type === 'p') return <p>{b.text}</p>;
+  if (b.type === 'ol') return <ol>{b.items.map((t) => <li>{t}</li>)}</ol>;
+  if (b.type === 'table')
+    return (
+      <div class="table-wrap">
+        <table>
+          <thead><tr>{b.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+          <tbody>{b.rows.map((r) => <tr>{r.map((c, i) => (i === 0 ? <th scope="row">{c}</th> : <td class="n">{c}</td>))}</tr>)}</tbody>
+        </table>
+      </div>
+    );
+  const items = b.items.filter((i) => keep(i.key));
+  if (!items.length) return null;
+  const allKV = items.every((i) => i.key);
+  return allKV ? (
+    <ul class="kv">
+      {items.map((i) => (
+        <li>
+          <b>{i.key}</b>
+          <span>
+            {i.value}
+            {i.children.length > 0 && <ul>{i.children.map((c) => <li>{c.text}</li>)}</ul>}
+          </span>
+        </li>
+      ))}
+    </ul>
+  ) : (
+    <ul>
+      {items.map((i) => (
+        <li>
+          {i.key ? <><strong>{i.key}：</strong>{i.value}</> : i.text}
+          {i.children.length > 0 && <ul>{i.children.map((c) => <li>{c.text}</li>)}</ul>}
+        </li>
+      ))}
+    </ul>
+  );
+})}

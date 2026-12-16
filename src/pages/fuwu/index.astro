@@ -1,0 +1,120 @@
+---
+import Base from '../../layouts/Base.astro';
+import BrandCard from '../../components/BrandCard.astro';
+import { SITE, EVIDENCE } from '../../data/site';
+import { brands, sortByEntry } from '../../lib/brands';
+
+const list = sortByEntry(brands);
+const count = { owner: brands.filter((b) => b.evidence === 'owner').length, brand: brands.filter((b) => b.evidence === 'brand').length, none: brands.filter((b) => b.evidence === 'none').length };
+const title = '代理服务档案：34 家机场的套餐价格、线路节点与证据等级';
+const description = `收录 34 家代理服务（机场）的资料档案：入门月付、每 GB 单价、节点数、线路与协议，并标注证据等级——${count.owner} 家有站长测试记录、${count.brand} 家仅有品牌方记录、${count.none} 家待实测。可按价格、线路与证据筛选，不做排名。`;
+const jsonld = [
+  {
+    '@type': 'CollectionPage',
+    name: title,
+    description,
+    url: SITE.url + '/fuwu/',
+    inLanguage: 'zh-CN',
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: list.length,
+      itemListOrder: 'https://schema.org/ItemListUnordered',
+      itemListElement: list.map((b, i) => ({ '@type': 'ListItem', position: i + 1, name: b.name, url: `${SITE.url}/fuwu/${b.slug}/` })),
+    },
+  },
+];
+---
+<Base title={title} description={description} path="/fuwu/" crumbs={[{ name: '服务档案' }]} jsonld={jsonld}>
+  <div class="wrap">
+    <header class="page-hd">
+      <span class="eyebrow">服务档案 · {brands.length} 家</span>
+      <h1>代理服务档案：34 家机场的价格、线路与证据等级</h1>
+      <p class="lede">这里不是排行榜。每家服务一份档案，字段来自 {SITE.dataDate} 的资料；能算的（每 GB 单价、年付折算）我们算给你看，没有证据的（速度、稳定性）我们不写。</p>
+      <div class="meta">
+        <span><span class="tag ev-owner">{EVIDENCE.owner.label}</span> {count.owner} 家</span>
+        <span><span class="tag ev-brand">{EVIDENCE.brand.label}</span> {count.brand} 家</span>
+        <span><span class="tag ev-none">{EVIDENCE.none.label}</span> {count.none} 家</span>
+        <a href="/fangfa/">证据等级怎么定的？</a>
+      </div>
+    </header>
+
+    <p class="disclose">披露：档案页内的官网链接为推广链接，本站可能因此获得佣金。下面的默认顺序只按“入门月付”字段从低到高排列，<strong>不是推荐排名</strong>。</p>
+
+    <form class="filters" id="filters" aria-label="筛选服务档案">
+      <label>证据等级
+        <select name="ev">
+          <option value="">全部</option>
+          <option value="owner">站长记录</option>
+          <option value="brand">品牌方记录</option>
+          <option value="none">待实测</option>
+        </select>
+      </label>
+      <label>线路（标称）
+        <select name="line">
+          <option value="">全部</option>
+          <option value="IEPL">含 IEPL</option>
+          <option value="IPLC">含 IPLC</option>
+        </select>
+      </label>
+      <label>入门月付不超过
+        <select name="price">
+          <option value="">不限</option>
+          <option value="15">¥15</option>
+          <option value="20">¥20</option>
+          <option value="25">¥25</option>
+        </select>
+      </label>
+      <label>排序字段
+        <select name="sort">
+          <option value="price">入门月付（低→高）</option>
+          <option value="pergb">最低每 GB（低→高）</option>
+          <option value="maxgb">最大月流量（高→低）</option>
+          <option value="name">名称</option>
+        </select>
+      </label>
+      <output id="count" aria-live="polite">共 {list.length} 家</output>
+    </form>
+
+    <ul class="blist" id="blist">
+      {list.map((b) => <li><BrandCard b={b} h="h2" /></li>)}
+    </ul>
+    <noscript><p class="small muted">筛选功能需要启用 JavaScript；全部 34 家档案已在上方完整列出。</p></noscript>
+
+    <section class="sec" style="padding-bottom:24px">
+      <h2>怎么用这份档案</h2>
+      <div class="grid g3">
+        <div class="card"><span class="k">STEP 1</span><h3>先定用量和预算</h3><p>不知道每月要用多少流量？先看<a href="/zhishi/wangluo-daili-zenme-xuan/">五步筛选法</a>里的估算方法，再用“入门月付”和“每 GB”缩小范围。</p></div>
+        <div class="card"><span class="k">STEP 2</span><h3>看证据等级</h3><p>“站长记录”有当次测试数据可看，“品牌方记录”是品牌自测，“待实测”只有资料。等级说明见<a href="/fangfa/">资料与证据方法</a>。</p></div>
+        <div class="card"><span class="k">STEP 3</span><h3>月付验证再续费</h3><p>任何资料都替代不了你自己网络下的体验。先买最小月付档，在常用时段用几天；长周期的风险见<a href="/zhishi/yuefu-haishi-nianfu/">月付还是年付</a>。</p></div>
+      </div>
+    </section>
+  </div>
+  <script is:inline>
+    (function () {
+      var form = document.getElementById('filters'), ul = document.getElementById('blist'), out = document.getElementById('count');
+      if (!form || !ul) return;
+      var items = Array.prototype.slice.call(ul.children);
+      function num(v) { var n = parseFloat(v); return isNaN(n) ? null : n; }
+      function apply() {
+        var ev = form.ev.value, line = form.line.value, price = num(form.price.value), sort = form.sort.value, shown = 0;
+        items.forEach(function (li) {
+          var d = li.firstElementChild.dataset, ok = true;
+          if (ev && d.ev !== ev) ok = false;
+          if (line && (' ' + d.line + ' ').indexOf(' ' + line + ' ') < 0) ok = false;
+          if (price !== null && !(num(d.price) !== null && num(d.price) <= price)) ok = false;
+          li.hidden = !ok; if (ok) shown++;
+        });
+        items.slice().sort(function (a, b) {
+          var x = a.firstElementChild.dataset, y = b.firstElementChild.dataset;
+          if (sort === 'name') return x.name.localeCompare(y.name, 'zh');
+          if (sort === 'maxgb') return (num(y.maxgb) || 0) - (num(x.maxgb) || 0);
+          var k = sort === 'pergb' ? 'pergb' : 'price';
+          return (num(x[k]) === null ? 1e9 : num(x[k])) - (num(y[k]) === null ? 1e9 : num(y[k]));
+        }).forEach(function (li) { ul.appendChild(li); });
+        out.textContent = '符合条件 ' + shown + ' / ' + items.length + ' 家';
+      }
+      form.addEventListener('change', apply);
+      form.addEventListener('submit', function (e) { e.preventDefault(); });
+    })();
+  </script>
+</Base>

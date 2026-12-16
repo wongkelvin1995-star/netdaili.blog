@@ -1,0 +1,8 @@
+---
+// 推广链接统一出口：明确标注，rel="sponsored nofollow noopener"，新窗口打开。
+interface Props { href: string; name: string; ghost?: boolean; text?: string }
+const { href, name, ghost = false, text } = Astro.props;
+---
+<a class:list={['btn', { ghost }]} href={href} target="_blank" rel="sponsored nofollow noopener" data-aff={name}>
+  {text ?? `前往${name}官网`}<span class="aff-tag">推广链接</span>
+</a>

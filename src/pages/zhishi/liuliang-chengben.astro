@@ -1,0 +1,104 @@
+---
+import Article from '../../layouts/Article.astro';
+import { brands, yuan, perGb, gbText, sortByEntry } from '../../lib/brands';
+const n = brands.length;
+const entries = brands.map((b) => ({ b, e: b.metrics.entry! }));
+const pgs = entries.map((x) => x.e.perGb).sort((a, b) => a - b);
+const median = (a: number[]) => (a.length % 2 ? a[(a.length - 1) / 2] : (a[a.length / 2 - 1] + a[a.length / 2]) / 2);
+const band = (lo: number, hi: number) => entries.filter((x) => x.e.perGb >= lo && x.e.perGb < hi).length;
+const bands = [
+  { label: '低于 ¥0.15', n: band(0, 0.15) },
+  { label: '¥0.15 – ¥0.20', n: band(0.15, 0.2) },
+  { label: '¥0.20 – ¥0.25', n: band(0.2, 0.25) },
+  { label: '¥0.25 及以上', n: band(0.25, 99) },
+];
+const bests = brands.map((b) => b.metrics.bestPerGb!.perGb);
+const sameAsEntry = brands.filter((b) => b.metrics.bestPerGb!.name === b.metrics.entry!.name).length;
+// 示例：取入门价最低与最高的两家做对照，纯字段展示
+const s = sortByEntry(brands);
+const ex = [s[0], s[Math.floor(n / 2)], s[n - 1]];
+const yearly = brands.filter((b) => b.metrics.yearly && b.metrics.yearly.gb).map((b) => b.metrics.yearly!);
+const yPg = yearly.map((y) => y.price / (y.gb! * 12));
+const points = [
+  '每 GB 单价 = 价格 ÷ 流量，是比较不同套餐的统一口径。',
+  `${n} 家入门档的每 GB 单价在 ${perGb(pgs[0])} 到 ${perGb(pgs[pgs.length - 1])} 之间，中位数约 ${perGb(median(pgs))}。`,
+  '大档位单价更低，但只有用得完才成立；按实际用量算出的“真实单价”才是你付出的成本。',
+  '单价只反映价格，不反映线路质量；优惠码、限时价和长周期折扣需要另外计算。',
+];
+const faq = [
+  { q: '每 GB 单价越低越好吗？', a: '只在流量能用完的前提下成立。单价最低的通常是每月上千 GB 的大档位，月付一两百元；对每月只用几十 GB 的人来说，买入门档的总支出更低。' },
+  { q: '不限时流量包和月付套餐哪个划算？', a: '不限时流量包的每 GB 单价通常明显高于月付套餐，但流量不会过期。每月用量很小而且不规律的人（例如一个月只用几 GB），买流量包的年总支出可能更低；用量稳定的人选月付或年付小包更划算。' },
+  { q: '优惠码打折后单价怎么算？', a: '把折后实付金额代入同一个公式即可。注意优惠码往往限新用户、限首单或限特定套餐，续费时可能恢复原价，所以比较长期成本时应按原价计算。' },
+  { q: '1 TB 是 1000 GB 还是 1024 GB？', a: '服务商的写法不统一。本站统一按 1 TB = 1000 GB 计算，这是偏保守的算法；实际以服务商面板显示的流量为准。' },
+];
+---
+<Article slug="liuliang-chengben" points={points} faq={faq} related={['yuefu-haishi-nianfu', 'beilv-liuliang-guize', 'wangluo-daili-zenme-xuan', 'iepl-iplc-zhuanxian']}>
+  <h2 id="gongshi">公式只有一行</h2>
+  <div class="define"><p><strong>每 GB 单价 = 套餐价格 ÷ 套餐流量（GB）</strong></p></div>
+  <p>代理服务的套餐千差万别：有的月付 ¥20 给 100 GB，有的给 150 GB；有的按月，有的按年，有的一次买断。把它们都换算成“每 GB 多少钱”，才有了可以比较的共同单位。</p>
+  <p>以资料中入门月付最低、居中和最高的三家为例：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">服务</th><th scope="col">入门档</th><th scope="col" class="n">月付</th><th scope="col" class="n">每月流量</th><th scope="col" class="n">每 GB</th></tr></thead>
+      <tbody>
+        {ex.map((b) => (
+          <tr><th scope="row"><a href={`/fuwu/${b.slug}/`}>{b.name}</a></th><td>{b.metrics.entry!.name}</td><td class="n">{yuan(b.metrics.entry!.price)}</td><td class="n">{gbText(b.metrics.entry!.gb)}</td><td class="n">{perGb(b.metrics.entry!.perGb)}</td></tr>
+        ))}
+      </tbody>
+      <caption>按入门月付排序后取最低、中间、最高三家，仅用于演示算法，不代表推荐。资料日期 2026-12-09。</caption>
+    </table>
+  </div>
+  <p>可以看到，月付最便宜的不一定每 GB 最便宜。全部 {n} 家的数字见<a href="/jiage/">价格对照表</a>。</p>
+
+  <h2 id="fenbu">{n} 家入门档的单价分布</h2>
+  <p>把每家最便宜的常规月付档换算后，分布如下：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">入门档每 GB 单价</th><th scope="col" class="n">服务数</th></tr></thead>
+      <tbody>{bands.map((x) => <tr><th scope="row">{x.label}</th><td class="n">{x.n}</td></tr>)}</tbody>
+      <caption>区间 {perGb(pgs[0])} – {perGb(pgs[pgs.length - 1])}，中位数 {perGb(median(pgs))}。已排除标注为限时、限量、活动的档位。</caption>
+    </table>
+  </div>
+  <p>大多数服务的入门档集中在一个不宽的区间里。这意味着在入门价位上，各家的价格差异有限，<strong>价格不太适合作为主要的选择依据</strong>；线路、条款和你自己的使用感受更重要。</p>
+
+  <h2 id="dadang">大档位为什么单价更低</h2>
+  <p>几乎所有服务都采用“买得越多越便宜”的阶梯定价。{n} 家里，有 {n - sameAsEntry} 家单价最低的档位不是入门档，而是更大的档位；各家最低单价在 {perGb(Math.min(...bests))} 到 {perGb(Math.max(...bests))} 之间。</p>
+  <p>但这个低单价有一个前提：<strong>流量用完</strong>。周期套餐的流量每月重置、不结转（规则见<a href="/zhishi/beilv-liuliang-guize/">计费规则说明</a>），用不完的部分直接作废。于是需要第二个指标：</p>
+  <div class="define"><p><strong>真实每 GB 单价 = 套餐价格 ÷ 实际用掉的流量</strong></p></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">假设的套餐</th><th scope="col" class="n">标称每 GB</th><th scope="col" class="n">实际只用 60 GB</th><th scope="col" class="n">实际用 300 GB</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">¥20 / 100 GB</th><td class="n">¥0.20</td><td class="n">¥0.33</td><td class="n">不够用</td></tr>
+        <tr><th scope="row">¥50 / 300 GB</th><td class="n">¥0.167</td><td class="n">¥0.83</td><td class="n">¥0.167</td></tr>
+        <tr><th scope="row">¥100 / 700 GB</th><td class="n">¥0.143</td><td class="n">¥1.67</td><td class="n">¥0.33</td></tr>
+      </tbody>
+      <caption>示例数字，用于说明算法。</caption>
+    </table>
+  </div>
+  <p>每月用 60 GB 的人，标称单价最高的小档位反而最省钱。<a href="/jiage/#jisuanqi">价格对照页的计算器</a>可以代入你自己的数字。</p>
+
+  <h2 id="qita">年付小包与不限时流量包怎么算</h2>
+  <h3>年付小包</h3>
+  <p>每月流量很少、按年收费的低价档。算法是 年价 ÷（每月流量 × 12）。资料中 {yearly.length} 家有可计算的年付小包，每 GB 单价在 {perGb(Math.min(...yPg))} 到 {perGb(Math.max(...yPg))} 之间，折合月价多在十元以内。它的每 GB 单价并不一定比月付入门档低，优势在于<strong>总支出低</strong>，适合用量很小的人。代价是一次付一年，风险见<a href="/zhishi/yuefu-haishi-nianfu/">月付还是年付</a>。</p>
+  <h3>不限时流量包</h3>
+  <p>一次性购买、流量不过期。算法是 价格 ÷ 流量。它的每 GB 单价通常高于月付套餐，买的是“不过期”这个特性。判断是否划算，要看的不是单价，而是<strong>年总支出</strong>：如果你一年只用 100 GB，一个一两百元的流量包比十二个月的月付便宜得多。</p>
+
+  <h3>优惠码与长周期</h3>
+  <p>优惠码、首单折扣、季付年付折扣都会改变实付金额，把折后价格代入同一公式即可。但这些折扣通常附带条件（限新用户、限首单、限套餐），本站的对照表<strong>一律按原价月付计算</strong>，以保证各家口径一致。</p>
+
+  <h2 id="wuqu">三个常见误区</h2>
+  <ul>
+    <li><strong>把单价当质量。</strong>单价只是价格的一个换算，线路好坏、晚高峰是否拥挤、客服是否可靠，都不在这个数字里。</li>
+    <li><strong>只看单价，不看总价。</strong>追求最低单价会把你推向远超需要的大档位。先定预算和用量，再在范围内比单价。</li>
+    <li><strong>忽略倍率。</strong>如果节点倍率不是 1x，实际可用流量会打折。例如 2x 倍率的节点，用 1 GB 扣 2 GB，真实单价翻倍。资料中多数服务标称全节点 1x，未标明的需要确认。</li>
+  </ul>
+
+  <h2 id="shunxu">建议的使用顺序</h2>
+  <ol>
+    <li>按<a href="/zhishi/wangluo-daili-zenme-xuan/#buzhou1">这张用量表</a>估算每月流量；</li>
+    <li>在<a href="/jiage/">价格对照表</a>里找出流量够用的档位，比较它们的月付总价；</li>
+    <li>总价相近时，再看每 GB 单价和档案页里的条款；</li>
+    <li>先月付，用一个月后根据实际用量调整档位。</li>
+  </ol>
+</Article>

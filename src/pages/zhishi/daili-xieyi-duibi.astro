@@ -1,0 +1,86 @@
+---
+import Article from '../../layouts/Article.astro';
+import { brands } from '../../lib/brands';
+const has = (re: RegExp) => brands.filter((b) => b.line.protocol && re.test(b.line.protocol));
+const withProto = brands.filter((b) => b.line.protocol);
+const stat = [
+  { name: 'VLESS', n: has(/VLESS/).length },
+  { name: 'Shadowsocks', n: has(/Shadowsocks/).length },
+  { name: 'Trojan', n: has(/Trojan/).length },
+  { name: 'Hysteria2', n: has(/Hysteria2/).length },
+];
+const points = [
+  'HTTP 和 SOCKS5 是通用代理协议，本身不加密；Shadowsocks、VMess、VLESS、Trojan、Hysteria2 是带加密与认证的代理协议。',
+  'VLESS 和 Trojan 依赖 TLS 提供加密，流量外观接近普通 HTTPS；Hysteria2 基于 QUIC（UDP）。',
+  '协议影响兼容性与抗干扰能力，对速度的影响远小于线路和带宽。',
+  '普通用户不需要自己选协议，客户端支持即可；需要关心的是客户端是否兼容。',
+];
+const faq = [
+  { q: '哪种代理协议最快？', a: '没有通用答案。在同一条线路上，主流协议之间的速度差异通常很小，远不如线路质量、节点带宽和晚高峰拥塞程度的影响大。Hysteria2 在丢包严重的线路上可能有优势，但它使用 UDP，部分网络会限制 UDP。' },
+  { q: '协议越新越好吗？', a: '不一定。新协议往往解决了旧协议的某些问题，但客户端支持、服务端实现的成熟度也需要时间。对使用者来说，“我的客户端支持、连接稳定”比“协议最新”更重要。' },
+  { q: 'SOCKS5 代理安全吗？', a: 'SOCKS5 只负责转发，不提供加密。通过它访问 HTTPS 网站时，内容由 HTTPS 自己保护；访问明文服务时，内容可以被途中的设备看到。在本机内（127.0.0.1）使用 SOCKS5 连接代理客户端是安全的，因为流量没有离开你的电脑。' },
+  { q: '我需要知道自己用的是什么协议吗？', a: '多数情况下不需要。只有两种情况要留意：换用第三方客户端时，确认它支持你的节点所用的协议；排查连接问题时，例如 Hysteria2 连不上要想到 UDP 是否被限制。' },
+];
+---
+<Article slug="daili-xieyi-duibi" points={points} faq={faq} related={['iepl-iplc-zhuanxian', 'wangluo-daili-shi-shenme', 'dingyue-lianjie-anquan', 'yanchi-daikuan-doudong']}>
+  <h2 id="shenme">代理协议管什么</h2>
+  <p>代理协议规定了客户端和代理服务器之间的“对话方式”：怎么证明我是合法用户，怎么告诉服务器我要去哪，数据要不要加密、怎么加密，底层用 TCP 还是 UDP。它不决定线路走哪里，也不决定服务器有多少带宽——这两样由服务商的网络决定，见<a href="/zhishi/iepl-iplc-zhuanxian/">IEPL 与 IPLC 专线是什么</a>。</p>
+  <p>可以把协议理解成快递的包装和面单格式，线路则是运输车走的路。包装影响安全和通关，路况决定快慢。</p>
+
+  <h2 id="zonglan">七种协议总览</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">协议</th><th scope="col">自带加密</th><th scope="col">传输层</th><th scope="col">设计思路</th><th scope="col">常见场景</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">HTTP / HTTPS 代理</th><td>否（HTTPS 代理为到代理一段加密）</td><td>TCP</td><td>用 HTTP 的 CONNECT 方法建立隧道</td><td>系统代理、企业出口、本机端口</td></tr>
+        <tr><th scope="row">SOCKS5</th><td>否</td><td>TCP / UDP</td><td>通用转发，不关心上层内容</td><td>本机端口、软件内置代理选项</td></tr>
+        <tr><th scope="row">Shadowsocks</th><td>是（AEAD）</td><td>TCP / UDP</td><td>轻量加密，流量无明显特征</td><td>节点订阅中很常见</td></tr>
+        <tr><th scope="row">VMess</th><td>是</td><td>TCP，可叠加 WebSocket、TLS 等</td><td>V2Ray 的原生协议，依赖时间同步</td><td>逐渐被 VLESS 取代</td></tr>
+        <tr><th scope="row">VLESS</th><td>否，依赖 TLS / REALITY</td><td>TCP 为主</td><td>去掉协议自身加密，减少开销</td><td>当前订阅中非常常见</td></tr>
+        <tr><th scope="row">Trojan</th><td>否，依赖 TLS</td><td>TCP</td><td>把代理流量伪装成普通 HTTPS</td><td>与 VLESS 定位相近</td></tr>
+        <tr><th scope="row">Hysteria2</th><td>是（QUIC 的 TLS 1.3）</td><td>UDP（QUIC）</td><td>为高丢包链路优化的拥塞控制</td><td>线路质量差时的补充选择</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="tongyong">通用代理协议：HTTP 与 SOCKS5</h2>
+  <p>这两种是“古典”协议，几乎所有软件都认识。系统设置里填的地址和端口，就是一个 HTTP 或 SOCKS5 代理。</p>
+  <ul>
+    <li><strong>HTTP 代理</strong>只擅长网页类流量。访问 HTTPS 网站时，浏览器让代理建立一条隧道，隧道里的内容代理看不到，但目标域名是可见的。</li>
+    <li><strong>SOCKS5</strong>不解析内容，TCP 和 UDP 都能转发，所以更通用。它支持用户名密码认证，但不加密。</li>
+  </ul>
+  <p>在个人使用场景里，它们主要出现在<strong>本机内部</strong>：代理客户端在 127.0.0.1 开一个“混合端口”，同时接受 HTTP 和 SOCKS5 请求，浏览器把流量交给它，它再用下面的加密协议发往远端服务器。设置方法见<a href="/zhishi/wangluo-daili-shezhi/">网络代理怎么设置</a>。</p>
+
+  <h2 id="jiami">加密代理协议</h2>
+  <h3>Shadowsocks</h3>
+  <p>设计目标是简单、轻量。客户端和服务器共享一个密码，用 AEAD 算法（如 AES-GCM、ChaCha20-Poly1305）加密全部数据。它没有握手特征，资源占用低，各平台客户端支持最广。较新的 Shadowsocks 2022 版本改进了重放防护和密钥处理。</p>
+  <h3>VMess</h3>
+  <p>V2Ray 项目的原生协议，自带加密和用户标识（UUID）。它要求客户端和服务器的时间误差在约 90 秒以内，系统时间不准是 VMess 连接失败的常见原因。现在多数服务已转向 VLESS。</p>
+  <h3>VLESS</h3>
+  <p>可以看作 VMess 的“减法版”：协议本身不再加密，把加密交给外层的 TLS，从而减少重复加密带来的开销。它常与 XTLS Vision、REALITY 等传输方式搭配。REALITY 的作用是让连接在握手阶段看起来像在访问一个真实存在的第三方 HTTPS 网站，且不需要自己持有域名证书。</p>
+  <h3>Trojan</h3>
+  <p>思路是“让代理流量看起来就是 HTTPS”：服务器是一台真正的 HTTPS 服务器，收到带有正确密码的连接就做代理，否则就像普通网站一样响应。它完全依赖 TLS 提供加密。</p>
+  <h3>Hysteria2</h3>
+  <p>基于 QUIC，底层走 UDP。它的拥塞控制更激进，在丢包率高的跨境链路上能保持较高的吞吐。限制在于：部分运营商和单位网络会对 UDP 限速或阻断，这时它可能完全连不上，所以通常作为补充而非唯一选择。</p>
+
+  <h2 id="shuju">34 家服务资料里的协议分布</h2>
+  <p>本站<a href="/fuwu/">服务档案</a>中，{withProto.length} 家的资料收录了协议字段（其余 {brands.length - withProto.length} 家未收录）。按品牌标称统计，同一家可支持多种：</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">协议</th><th scope="col" class="n">标称支持的服务数</th></tr></thead>
+      <tbody>{stat.map((s) => <tr><th scope="row">{s.name}</th><td class="n">{s.n}</td></tr>)}</tbody>
+      <caption>统计范围：收录了协议字段的 {withProto.length} 家；数据为品牌标称，资料日期 2026-12-09。</caption>
+    </table>
+  </div>
+  <p>可以看出 VLESS 和 Shadowsocks 是目前的主流组合。这个分布只说明“市面上常见什么”，不说明哪种协议更好。</p>
+
+  <h2 id="wuqu">三个常见误区</h2>
+  <ul>
+    <li><strong>“换个协议就能变快。”</strong>决定速度的首先是线路和带宽，其次是节点负载，协议排在后面。晚高峰卡顿时，换节点、换地区往往比换协议有效。指标的含义见<a href="/zhishi/yanchi-daikuan-doudong/">延迟、带宽、抖动与丢包</a>。</li>
+    <li><strong>“支持的协议越多越好。”</strong>多协议意味着兼容性更好、遇到问题时有备选，但你同一时间只会用到一种。</li>
+    <li><strong>“不加密的协议不安全。”</strong>VLESS、Trojan 自身不加密是因为外层已有 TLS，并不是明文传输。真正需要警惕的是在公网上直接使用无 TLS 的 HTTP 或 SOCKS5 代理。</li>
+  </ul>
+
+  <h2 id="kehuduan">协议与客户端兼容性</h2>
+  <p>使用服务商的官方客户端时，协议对你是透明的。想换第三方客户端时需要确认两点：客户端内核是否支持节点所用的协议和传输方式（例如较老的内核不支持 REALITY 或 Hysteria2）；服务商提供的订阅格式客户端能否识别。导入订阅前，请先读<a href="/zhishi/dingyue-lianjie-anquan/">订阅链接与客户端安全须知</a>。</p>
+</Article>

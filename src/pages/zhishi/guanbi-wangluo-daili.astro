@@ -1,0 +1,92 @@
+---
+import Article from '../../layouts/Article.astro';
+const points = [
+  '关闭顺序：先在代理客户端里关掉“系统代理 / TUN 模式”，再退出客户端，最后到系统设置里确认。',
+  'Windows：设置 → 网络和 Internet → 代理，关闭“使用代理服务器”和“使用设置脚本”。',
+  'macOS：系统设置 → 网络 → 详细信息 → 代理，把所有协议开关关掉。',
+  '命令行和 Git 的代理是单独保存的，需要另外清除。',
+];
+const faq = [
+  { q: '关闭代理后还是上不了网怎么办？', a: '依次检查：系统代理页面是否还有“使用设置脚本”开着；浏览器是否装了代理切换扩展；是否有 VPN 或代理客户端的 TUN 模式仍在运行；DNS 是否被改成了无法访问的地址。仍不行可在 Windows 上执行 netsh winsock reset 后重启。' },
+  { q: '为什么每次开机代理又自动打开了？', a: '通常是代理客户端设置了开机自启并自动开启系统代理。到客户端的设置里关闭“开机自启”或“启动时设置系统代理”即可。如果没有安装任何代理软件却反复出现，建议用安全软件检查是否有恶意程序篡改设置。' },
+  { q: '“自动检测设置”需要关掉吗？', a: '不需要。它是 Windows 的默认选项，在没有部署自动发现服务的网络里不会产生任何代理行为。需要关闭的是“使用代理服务器”和“使用设置脚本”这两项。' },
+  { q: '关闭代理会影响正常上网吗？', a: '不会。关闭代理就是恢复设备直接连接网络的默认状态。公司或学校要求必须经由代理上网的情况除外，这种环境下关闭代理会导致无法访问外网。' },
+];
+---
+<Article slug="guanbi-wangluo-daili" points={points} faq={faq} related={['daili-fuwuqi-chuxian-wenti', 'wangluo-daili-shezhi', 'xitong-daili-tun-moshi', 'wangluo-daili-shi-shenme']}>
+  <h2 id="shunxu">正确的关闭顺序</h2>
+  <p>“关闭网络代理”其实要关的不止一处。代理可能同时存在于四个层面，建议从上到下逐层确认：</p>
+  <ol class="steps">
+    <li><strong>代理客户端。</strong>先在客户端界面里关闭“系统代理”和“TUN 模式（虚拟网卡）”，再退出程序。直接结束进程或强制关机，容易把系统代理设置留在原地。</li>
+    <li><strong>操作系统的代理设置。</strong>确认“使用代理服务器”等开关已经关闭。</li>
+    <li><strong>浏览器。</strong>检查代理切换扩展和 Firefox 自己的网络设置。</li>
+    <li><strong>命令行与开发工具。</strong>清除环境变量和 Git、npm 等工具里单独保存的代理。</li>
+  </ol>
+  <p>多数人只需要做前两步。后两步是给“关了还是不对”的情况准备的。</p>
+
+  <h2 id="windows">Windows 11 / Windows 10</h2>
+  <ol>
+    <li>打开 <span class="path"><span>设置</span><span>网络和 Internet</span><span>代理</span></span>。</li>
+    <li>“手动设置代理”里，把<strong>使用代理服务器</strong>关闭（Windows 11 需点“设置”按钮进入后关闭并保存）。</li>
+    <li>“自动设置代理”里，把<strong>使用设置脚本</strong>关闭。<strong>自动检测设置</strong>保持默认即可。</li>
+  </ol>
+  <p>想用命令确认，可以在命令提示符里查看系统服务使用的 WinHTTP 代理，并在需要时重置：</p>
+  <pre><code>netsh winhttp show proxy
+netsh winhttp reset proxy</code></pre>
+  <p>第二条命令需要以管理员身份运行。显示“直接访问（没有代理服务器）”即为已关闭。</p>
+
+  <h2 id="macos">macOS</h2>
+  <ol>
+    <li>打开 <span class="path"><span>系统设置</span><span>网络</span></span>，点击当前使用的网络，再点<strong>详细信息</strong>。</li>
+    <li>选择左侧的<strong>代理</strong>，把“自动发现代理”“自动配置代理”“网页代理（HTTP）”“安全网页代理（HTTPS）”“SOCKS 代理”全部关闭。</li>
+    <li>点击<strong>好</strong>。如果同时使用 Wi-Fi 和有线网，两个接口都要检查。</li>
+  </ol>
+
+  <h2 id="iphone">iPhone / iPad</h2>
+  <ul>
+    <li><strong>手动设置过的 Wi-Fi 代理：</strong><span class="path"><span>设置</span><span>无线局域网</span><span>已连接网络 ⓘ</span><span>配置代理</span></span>，选择<strong>关闭</strong>并存储。</li>
+    <li><strong>代理客户端：</strong>在客户端里断开连接，或到 <span class="path"><span>设置</span><span>通用</span><span>VPN 与设备管理</span><span>VPN</span></span> 关闭连接状态；状态栏的 VPN 图标消失即为已关闭。</li>
+  </ul>
+
+  <h2 id="android">安卓</h2>
+  <ul>
+    <li><strong>手动设置过的 Wi-Fi 代理：</strong><span class="path"><span>设置</span><span>WLAN</span><span>当前网络</span><span>修改 / 高级</span><span>代理</span></span>，改回<strong>无</strong>。</li>
+    <li><strong>代理客户端：</strong>在客户端里断开；或下拉通知栏点击 VPN 通知断开；也可到 <span class="path"><span>设置</span><span>网络和互联网</span><span>VPN</span></span> 查看并关闭，若开启了“始终开启的 VPN”需一并关闭。</li>
+  </ul>
+
+  <h2 id="liulanqi">浏览器里的残留</h2>
+  <ul>
+    <li><strong>代理切换扩展：</strong>把扩展切到“直接连接”或“系统代理”，或干脆停用扩展。扩展的优先级高于系统设置，系统关了它也照样生效。</li>
+    <li><strong>Firefox：</strong><span class="path"><span>设置</span><span>常规</span><span>网络设置</span><span>设置</span></span>，选择“不使用代理服务器”或“使用系统代理设置”。</li>
+    <li><strong>Chrome、Edge：</strong>没有独立设置，系统关了就是关了。</li>
+  </ul>
+
+  <h2 id="minglinghang">命令行与开发工具里的残留</h2>
+  <p>如果你曾在终端里设置过代理，浏览器恢复正常后，命令行工具可能仍然报连接失败。</p>
+  <p><strong>查看当前环境变量：</strong></p>
+  <pre><code># macOS / Linux
+env | grep -i proxy
+
+# Windows PowerShell
+Get-ChildItem Env: | Where-Object Name -like "*proxy*"</code></pre>
+  <p><strong>清除（当前窗口）：</strong></p>
+  <pre><code># macOS / Linux
+unset http_proxy https_proxy all_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY
+
+# Windows PowerShell
+Remove-Item Env:HTTP_PROXY, Env:HTTPS_PROXY -ErrorAction SilentlyContinue</code></pre>
+  <p>如果是写进了 <code>~/.zshrc</code>、<code>~/.bashrc</code>，或 Windows 的“系统属性 → 环境变量”里，需要到对应位置删除，否则新开窗口还会出现。</p>
+  <p><strong>Git 与 npm：</strong></p>
+  <pre><code>git config --global --unset http.proxy
+git config --global --unset https.proxy
+npm config delete proxy
+npm config delete https-proxy</code></pre>
+
+  <h2 id="queren">怎么确认已经关干净</h2>
+  <ol>
+    <li>浏览器打开一个显示公网 IP 的页面，IP 归属地应为你本地的运营商。</li>
+    <li>国内常用网站能正常、快速打开。</li>
+    <li>终端里 <code>curl -I https://www.baidu.com</code> 能返回状态行。</li>
+  </ol>
+  <p>如果浏览器出现“代理服务器出现问题，或者地址有误”，说明系统里仍残留着代理设置，对照<a href="/zhishi/daili-fuwuqi-chuxian-wenti/">这份排查清单</a>处理。想了解系统代理和 TUN 模式到底有什么不同，见<a href="/zhishi/xitong-daili-tun-moshi/">这篇说明</a>。</p>
+</Article>

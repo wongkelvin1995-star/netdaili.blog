@@ -1,0 +1,97 @@
+---
+import Article from '../../layouts/Article.astro';
+import ProxyDiagram from '../../components/ProxyDiagram.astro';
+const points = [
+  '网络代理是替你转发请求的中间服务器，目标网站看到的是代理的 IP。',
+  '按“替谁干活”分为正向代理、反向代理和透明代理，日常说的“开代理”指正向代理。',
+  '代理改变的是网络出口，不自动提供加密和匿名；是否加密取决于所用协议。',
+  '代理的运营者能看到你的连接信息，所以“用谁的代理”比“用不用代理”更重要。',
+];
+const faq = [
+  { q: '网络代理应该一直开着还是用完就关？', a: '看用途。只在访问特定网站时才需要代理的话，建议用规则分流模式常开，或用完关闭系统代理。长期开着“全局代理”会让国内网站也绕道，速度变慢，还可能触发一些网站的异地登录提醒。' },
+  { q: '开了网络代理，网速会变慢吗？', a: '多了一段中转路程，延迟一定会增加；实际速度取决于代理服务器的带宽、线路质量和它与你、与目标网站之间的距离。访问原本就很慢的境外网站时，走一条好线路反而可能更快。' },
+  { q: '网络代理和“代理 IP”是一回事吗？', a: '“代理 IP”通常指数据采集、广告验证等场景里按个数或流量购买的 HTTP / SOCKS5 出口地址；“网络代理”是更宽的概念，包含所有通过中间服务器转发流量的方式。前者是后者的一种产品形态。' },
+  { q: '免费的网络代理能用吗？', a: '只适合做无关紧要的测试。免费代理的运营者同样能看到你的连接信息，有些会插入广告甚至篡改页面。不要在免费代理下登录重要账号、输入支付信息或传输敏感数据。' },
+];
+---
+<Article slug="wangluo-daili-shi-shenme" points={points} faq={faq} related={['daili-vpn-jichang-qubie', 'wangluo-daili-shezhi', 'daili-xieyi-duibi', 'xitong-daili-tun-moshi']}>
+  <h2 id="dingyi">一句话定义</h2>
+  <div class="define">
+    <p><strong>网络代理（Proxy，也叫代理服务器）</strong>是位于你的设备与目标网站之间的一台中转服务器。你的请求先发给它，由它代你去访问目标网站，再把结果传回给你。</p>
+  </div>
+  <p>“代理”这个词在生活里就是“代为办理”的意思，放到网络上也一样：本来是你直接去找网站，现在变成你委托一个中间人去找。于是产生了两个直接后果——网站那边看到的访问者是中间人，而你这边的网络只看到你在和中间人通信。网络代理的所有用途和风险，都是从这两点派生出来的。</p>
+
+  <h2 id="yuanli">工作原理：请求走了一条什么路</h2>
+  <ProxyDiagram />
+  <p>以打开一个网页为例，开启代理后的过程是：</p>
+  <ol class="steps">
+    <li><strong>发出请求。</strong>浏览器不再直接连接目标网站，而是把“我要访问某某网站”这件事告诉代理服务器。</li>
+    <li><strong>代理转发。</strong>代理服务器用自己的网络出口去连接目标网站。对网站来说，来访者的 IP 是代理服务器的出口 IP。</li>
+    <li><strong>网站响应。</strong>目标网站把内容返回给代理服务器。</li>
+    <li><strong>原路返回。</strong>代理服务器把内容转交给你的浏览器，页面显示出来。</li>
+  </ol>
+  <p>整条路径里多了一个中转点，所以延迟会比直连高一些；但如果你到目标网站的直连线路本身很差，而“你到代理”和“代理到网站”这两段都比较通畅，总体体验反而可能更好。这也是代理被用来做“网络加速”的原因。</p>
+
+  <h2 id="juese">三种角色：正向、反向与透明代理</h2>
+  <p>同样是中间人，替谁办事，名字就不一样。</p>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th scope="col">类型</th><th scope="col">替谁工作</th><th scope="col">谁知道它存在</th><th scope="col">典型例子</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">正向代理</th><td>替访问者（客户端）</td><td>访问者自己设置，网站不一定知道</td><td>浏览器或系统里设置的代理、公司统一上网出口</td></tr>
+        <tr><th scope="row">反向代理</th><td>替网站（服务端）</td><td>网站自己部署，访问者感觉不到</td><td>Nginx 负载均衡、CDN 节点</td></tr>
+        <tr><th scope="row">透明代理</th><td>替网络管理方</td><td>访问者没有设置，流量被网关自动接管</td><td>校园网认证网关、运营商缓存、家长控制</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>平时说“开代理”“设置网络代理”，指的都是<strong>正向代理</strong>。本文后面的内容也围绕它展开。反向代理是网站运维的话题，你每天访问的大型网站几乎都躲在反向代理后面，只是你不需要知道。</p>
+
+  <h2 id="fenlei">正向代理的常见分类</h2>
+  <h3>按协议分</h3>
+  <ul>
+    <li><strong>HTTP / HTTPS 代理：</strong>最传统的形式，主要转发网页请求。系统设置里的“代理服务器地址 + 端口”默认就是这一类。</li>
+    <li><strong>SOCKS5 代理：</strong>工作在更底层，不关心传输的是网页还是别的数据，通用性更强，也支持 UDP。</li>
+    <li><strong>加密代理协议：</strong>Shadowsocks、VMess、VLESS、Trojan、Hysteria2 等。它们在转发之外还负责加密和身份验证，需要专门的客户端。各协议的差别见<a href="/zhishi/daili-xieyi-duibi/">常见代理协议对比</a>。</li>
+  </ul>
+  <h3>按出口 IP 的来源分</h3>
+  <ul>
+    <li><strong>数据中心代理：</strong>出口 IP 属于云服务商或机房，速度快、便宜，但容易被网站识别为“非普通用户”。</li>
+    <li><strong>住宅代理：</strong>出口 IP 属于家庭宽带运营商，更接近真实用户的网络环境，价格更高。</li>
+    <li><strong>移动代理：</strong>出口 IP 来自蜂窝网络，成本最高。</li>
+  </ul>
+  <h3>按使用方式分</h3>
+  <ul>
+    <li><strong>手动设置：</strong>在系统或浏览器里填入地址和端口，适合公司内网等固定场景。步骤见<a href="/zhishi/wangluo-daili-shezhi/">网络代理怎么设置</a>。</li>
+    <li><strong>代理客户端：</strong>安装一个客户端，由它在本机开一个代理端口并自动改好系统设置，还能按规则决定哪些流量走代理。面向个人用户出售节点订阅的服务商俗称“机场”，它与 VPN 的区别见<a href="/zhishi/daili-vpn-jichang-qubie/">这篇对照</a>。</li>
+  </ul>
+
+  <h2 id="yongtu">网络代理能做什么</h2>
+  <ul>
+    <li><strong>更换网络出口。</strong>让请求从另一个地区或另一条线路发出，用于访问按地区提供的内容、测试网站在不同地区的表现。</li>
+    <li><strong>统一出口与访问控制。</strong>企业和学校让所有设备经由一台代理上网，便于做权限管理、内容过滤和审计。</li>
+    <li><strong>改善线路。</strong>直连某个境外服务很慢或不稳定时，经由线路更好的服务器中转。</li>
+    <li><strong>缓存与节省带宽。</strong>代理可以缓存常用内容，多个用户重复访问时不必每次都回源。</li>
+    <li><strong>开发与调试。</strong>抓包工具本质上就是一个本地代理，用来观察应用到底发出了什么请求。</li>
+  </ul>
+
+  <h2 id="xianzhi">它不能做什么，以及要留意的风险</h2>
+  <div class="note warn">
+    <strong>代理不是隐身衣</strong>
+    <p>代理只换了出口 IP。你登录的账号、浏览器里的 Cookie、设备指纹，都照样能让网站认出你是谁。</p>
+  </div>
+  <ul>
+    <li><strong>不一定加密。</strong>普通 HTTP 代理是明文转发；只有使用带加密的协议，或访问的网站本身是 HTTPS，内容才不会被中途看到。</li>
+    <li><strong>运营者看得见。</strong>你的所有流量都经过代理服务器。即使内容被 HTTPS 加密，运营者仍然知道你在什么时间连接了哪些域名、用了多少流量。选择可信的提供方是第一位的。</li>
+    <li><strong>不一定覆盖所有应用。</strong>系统代理只对“愿意读取系统设置”的程序生效，很多游戏、命令行工具并不理会它。原因和解决办法见<a href="/zhishi/xitong-daili-tun-moshi/">系统代理、TUN 模式与规则分流</a>。</li>
+    <li><strong>会留下“残留设置”。</strong>代理软件异常退出后，系统可能仍指向一个已经不存在的端口，表现为所有网页都打不开。这是最常见的代理故障，排查方法见<a href="/zhishi/daili-fuwuqi-chuxian-wenti/">“代理服务器出现问题”怎么解决</a>。</li>
+    <li><strong>合规边界。</strong>不同国家和地区对代理、跨境联网有各自的法律规定，学校和公司网络也可能禁止私自使用代理。使用前请先了解并遵守相关规定。</li>
+  </ul>
+
+  <h2 id="xiayibu">接下来读什么</h2>
+  <ul>
+    <li>想动手设置：<a href="/zhishi/wangluo-daili-shezhi/">Windows、macOS、iPhone 与安卓的设置步骤</a></li>
+    <li>想知道怎么关：<a href="/zhishi/guanbi-wangluo-daili/">各系统关闭入口与残留清理</a></li>
+    <li>分不清几个概念：<a href="/zhishi/daili-vpn-jichang-qubie/">网络代理、VPN 与“机场”的区别</a></li>
+    <li>准备选一家服务：<a href="/zhishi/wangluo-daili-zenme-xuan/">五步筛选法</a></li>
+  </ul>
+</Article>
